@@ -1,9 +1,53 @@
 #ifndef GENETIC_H
 #define GENETIC_H
+
+#include <list>
+#include <tuple>
+#include <vector>
+#include "equations.h"
+
 namespace genitor2
 {
+    class Genetic {
+    public:
+        // alphabet
+        std::vector<Equation *> population;
+        int size;
+        int binaryLength;
+        int numOfWeights;
+        std::vector<int> ranking;
 
-    // ToDo: add here class definition. Realization of functions should be in Genetic.cpp
+        Genetic(int popSize, int nnSize, int min, int max, unsigned int trainingDataId, unsigned int testDataId);
 
+        ~Genetic() noexcept;
+
+        void convertToDecimal();
+
+        std::list<float> rank();
+
+        void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+
+        int crossoverLength(int best);
+
+        std::tuple<int, int> chooseParents(std::vector<int> &alreadyUsed);
+
+        int randomParentIndex();
+
+        //void print(tensor colTensor);
+
+        //tensor1D crossingOver(parent1, parent2, pos, length);
+
+        //int hammingDistance(tensor1, tensor2);
+
+        //tensor mutate(tensor, numMutations);
+
+        Equation& mutateDirected(Equation &net, int replacement);
+
+        Equation* final();
+
+    private:
+        int popSize;
+        std::mt19937 *randomGen;
+    };
 }
 #endif // !GENETIC_H
