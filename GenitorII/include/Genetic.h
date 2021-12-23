@@ -5,6 +5,8 @@
 #include <list>
 #include <tuple>
 #include <vector>
+#include <torch/torch.h>
+
 #include "equations.h"
 
 namespace genitor2
@@ -34,7 +36,7 @@ namespace genitor2
 
         int randomParentIndex();
 
-        //void print(tensor colTensor);
+        void print(torch::Tensor& colTensor);
 
         //tensor1D crossingOver(parent1, parent2, pos, length);
 
@@ -50,5 +52,7 @@ namespace genitor2
         int popSize;
         std::mt19937 *randomGen;
     };
+
+    torch::Tensor copy1DTensor(const torch::Tensor& tensor);
 }
 #endif // !GENETIC_H
