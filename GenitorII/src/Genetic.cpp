@@ -1,8 +1,8 @@
 /** Implementation of a variant of Genitor to train SNNs. */
 
-#include <random>
 #include <cmath>
 #include <iostream>
+#include <chrono>
 
 #include "Genetic.h"
 
@@ -70,6 +70,7 @@ namespace genitor2 {
     }
 
 #if 0
+
     /**
      * Rank the individuals by computing the error and corresponding permutation table.
      * The squared error is used to determine fitness, i.e. we rank by "smallest" error
@@ -123,131 +124,101 @@ namespace genitor2 {
      * @param chooseParentStatic set to true for static and to false for dynamic parent selection
      * @param directedMutation true iff directed mutation is enabled
      * @return fit the (sorted/ranked) table of errors
-     * @return bestFitness the best individual's fitness
      */
-        void Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
-            local
-            recombs = #self.population / 2
-            local
-            rk, fit = self:rank()
-            local time = os.clock()
-            local startingTime = time
-            local
-            previousError = self.population[self.ranking[1]]:squaredError()
-            local
-                    countStagnation = 0--
-            if too
-                        many
-                iterations
-                        without
-                improvement, increase
-            mutation rate
-            local bestFitness = fit[1]
-            print("Initial error: "..fit[1])
-            local
-            size = #self.alphabet * self.size * self.size
-            local binDigits = self.numOfWeights * self.binaryLength
-            local dynamicCrossover = crossoverLength == 0
-            for
-            i = 1, epochs
-            do
-                if dynamicCrossover then
-                    crossoverLength = self:crossoverLength(fit[1])
-            end
-                    local
-            offspring = torch.zeros(recombs, size * self.binaryLength):byte()
-            local
-            q1, q2, alreadyUsed = -1, -1, {}
-            for
-            j = 1, recombs
-            do
-                if chooseParentStatic then
-                    q1 = q1 + 2
-            q2 = q1 + 1
-            else
-            q1, q2 = self:chooseParents(alreadyUsed)
-            end
-            offspring[j] = self:
-            crossingOver(self.population[self.ranking[q1]].binary, self.population[self.ranking[q2]].binary,
-                         math.random(1, binDigits - crossoverLength), crossoverLength)--(size - 1) * self.binaryLength
-            end
-            local k = 1
-            for
-            j =#self.population, #self.population - recombs + 1, -1
-            do
-                self.population[self.ranking[j]].binary = offspring[k]
-            maxId = maxId + 1
-            self.population[self.ranking[j]].id = maxId
-            k = k + 1
-            end
-            self:
-            convertToDecimal()
-            rk, fit = self:rank()
-            if fit[1] < bestFitness
-            then
-                    bestFitness = fit[1]
-            end
-            if fit[1] == 0
-            then
-                    print("Early finish after "..i..
-            " iterations!")
-            break
-            elseif
-            fit[1] <= 5 and directedMutation
-            then
-            self:
-            mutateDirected(self.population[self.ranking[1]], 1)
-            end
-            if os.clock() - time > 20
-            then
-            for
-            q = 1, 5
-            do
-                Genetic.print(self.population[self.ranking[q]].linear)
-            end
-                    print("Training is "..(i / epochs * 100)..
-            "% complete.")
-            print("Current best: "..fit[1])
-            print("Iteration: "..i)
-            print(string.format("Elapsed time: %.2f\n", os.clock() - startingTime))
-            time = os.clock()
-            end
-                    end
-            print("Total running time: ca. "..(os.clock() - startingTime)..
-            "s.")
-            return fit, bestFitness
-        }
+    std::list<float> * Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
+        int recombs = popSize / 2;
+        std::list<float> *fit = rank();
+        auto time = std::chrono::high_resolution_clock::now();
+        auto startingTime = time;
+        float previousError = population[ranking[0]].squaredError();
+        int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
+        float bestFitness = fit->front();
+        std::cout << "Initial error: " << bestFitness << std::endl;
+        //int size = #self.alphabet * self.size * self.size
+        int binDigits = numOfWeights * binaryLength;
+        bool dynamicCrossover = crossoverLength == 0;
+        for (int i=0; i<epochs;i++) {
+            if (dynamicCrossover)
+                crossoverLength = Genetic::crossoverLength(fit->front());
 
-    /** TODO Leah
+            //offspring = torch.zeros(recombs, size*self.binaryLength):byte() TODO tensor als Tensor1D (was ist Tensor in Equation??)
+            int q1= -1, q2 = -1;
+            std::vector<int> alreadyUsed;
+            for(int j = 0; j<recombs; j++) {
+
+                if (chooseParentStatic) {
+                    q1 = q1 + 2;
+                    q2 = q1 + 1;
+                }  else{
+                    std::tuple<int,int> q(chooseParents(alreadyUsed));
+                    q1 = std::get<0>(q);
+                    q2 = std::get<1>(q);
+                }
+
+                //offspring[j] = crossingOver(self.population[self.ranking[q1]].binary, self.population[self.ranking[q2]].binary,math.random(1, binDigits - crossoverLength), crossoverLength)--(size - 1) * self.binaryLength
+            }
+            int k = 1;
+            for (int j = popSize-1; j > popSize - recombs; j--){
+                //self.population[self.ranking[j]].binary = offspring[k]
+                maxId = maxId + 1;
+                population.at(ranking.at(j))->id = maxId;
+                k = k + 1;
+            }
+
+            convertToDecimal();
+            fit = rank();
+            if (fit->front() < bestFitness){
+                bestFitness = fit->front();
+            }
+
+            if (fit->front() == 0){
+                std::cout << "Early finish after " << i << " iterations!" << std::endl;
+                break;
+            } else if (fit->front() <= 5 && directedMutation){
+                mutateDirected(population.at(ranking.at(0)), 1);
+            }
+
+            auto diff = (std::chrono::high_resolution_clock::now() - time).count();
+            if(diff > 20){
+                for(int q = 0; q<5;q++){
+                    //std::cout << population.at(ranking.at(q)).linear << std::endl;
+                }
+
+                std::cout << "Training is " << (i / epochs * 100) << "% complete." << std::endl;
+                std::cout << "Current best: " << fit->front() << std::endl;
+                std::cout << "Iteration: " << std::endl;
+                std::cout << "Elapsed time: f" << (std::chrono::high_resolution_clock::now() - startingTime).count() << std::endl;
+                time = std::chrono::high_resolution_clock::now();
+            }
+        }
+        std::cout << "Total running time: ca. " << (std::chrono::high_resolution_clock::now() - startingTime).count()<< "s." << std::endl;
+        return fit;
+    }
+#endif
+
+    /**
      * Dynamically decrease crossover length as the solution quality improves.
      * @param best the error of the best solution found so for
      * @return the crossover length
      */
-        int Genetic::crossoverLength(int best) {
-            int crossoverLength = 12;
-            if (best <= 2){
-                crossoverLength = 2
-            }
-            elseif
-            best <= 10
-            then
-                    crossoverLength = 3
-            elseif
-            best <= 20
-            then
-                    crossoverLength = 4
-            elseif
-            best <= 50
-            then
-                    crossoverLength = 6
-            elseif
-            best <= 100
-            then
-                    crossoverLength = 8
-            end
-            return math.min(crossoverLength, self.binaryLength)
+    int Genetic::crossoverLength(float best) {
+        int crossoverLength = 12;
+        if (best <= 2) {
+            crossoverLength = 2;
+        } else if (best <= 10) {
+            crossoverLength = 3;
+        } else if (best <= 20) {
+            crossoverLength = 4;
+        } else if (best <= 50) {
+            crossoverLength = 6;
+        } else if (best <= 100) {
+            crossoverLength = 8;
         }
-#endif
+
+        return std::min(crossoverLength, binaryLength);
+    }
+
+
 
 /**
  * Randomly select parents for the crossOver with a bias towards fitter parents.

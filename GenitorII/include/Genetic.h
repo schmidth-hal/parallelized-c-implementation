@@ -1,6 +1,7 @@
 #ifndef GENETIC_H
 #define GENETIC_H
 
+#include <random>
 #include <list>
 #include <tuple>
 #include <vector>
@@ -23,11 +24,11 @@ namespace genitor2
 
         void convertToDecimal();
 
-        std::list<float> rank();
+        std::list<float>* rank();
 
-        void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+        std::list<float> * train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
-        int crossoverLength(int best);
+        int crossoverLength(float best);
 
         std::tuple<int, int> chooseParents(std::vector<int> &alreadyUsed);
 
@@ -41,7 +42,7 @@ namespace genitor2
 
         //tensor mutate(tensor, numMutations);
 
-        Equation& mutateDirected(Equation &net, int replacement);
+        Equation* mutateDirected(Equation *net, int replacement);
 
         Equation* final();
 
