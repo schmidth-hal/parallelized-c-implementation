@@ -38,7 +38,7 @@ namespace genitor2 {
         // alphabet = {1: {"X","o"}} in data
         //alphabet = Data.alphabet[_trainingDataId];
         binaryLength = std::floor(std::log2(_max) + 1);
-        //numOfWeights = #alphabet * size * size;
+        numOfWeights = (int) alphabet->size() * size * size;
 
         for (int i = 0; i < popSize; i++) {
             ranking[i] = i;
@@ -46,13 +46,13 @@ namespace genitor2 {
     }
 
 
-/** TODO Chris
+/**
  * Destructor
  */
     Genetic::~Genetic() noexcept {
         delete randomGen;
         for (int i = 0; i < popSize; i++) {
-            delete (population[i]); //TODO: smart pointer?
+            delete (population[i]);
         }
     }
 
@@ -70,40 +70,38 @@ namespace genitor2 {
     /**
      * Rank the individuals by computing the error and corresponding permutation table.
      * The squared error is used to determine fitness, i.e. we rank by "smallest" error
-     * //@return ranking a permutation table t such that population[i] is at position t[j] iff if i has the j-th smallest error
+     * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
     std::list<float> *Genetic::rank() {
 
         std::list<int> ranking_tmp(1, ranking[0]);
-        std::list<float> *fitness = new std::list<float>(1, population[ranking[0]]->squaredError());
-        int ranking_tmp_fill_count = 1;
+        auto *fitness = new std::list<float>(1, population[ranking[0]]->squaredError());
 
         for (int i = 1; i < popSize; i++) { // for all the other genotypes in the population
-            int j = 0;
             bool inserted = false;
 
             float err = population[ranking[i]]->squaredError(); // err of the currently picked genotype
-            auto fitness_it(fitness->begin());
+            //auto fitness_it(fitness->begin());
             auto ranking_tmp_it(ranking_tmp.begin());
 
             // go through the already ranked genotypes in ranking_tmp and insert the current genotype where it fits (based on its error)
-            while (!inserted) {
+            for (auto fitness_it = fitness->begin(); fitness_it != fitness->end(); ++fitness_it) {
                 if (err < *fitness_it) {
-                    fitness->insert(fitness_it, err); // insert err at pos j and push the element at j to pos j+1
+                    // insert err at pos fitness_it and push the element at fitness_it to pos fitness_it+1
+                    fitness->insert(fitness_it, err);
                     ranking_tmp.insert(ranking_tmp_it, ranking[i]);
                     inserted = true;
+                    break;
                 }
-                ++fitness_it;
-                ++ranking_tmp_it;
             }
             // err is worse than any ranked genotype so rank it at the end
             if (!inserted) {
-                fitness->insert(fitness_it, err);
-                ranking_tmp.insert(ranking_tmp_it, ranking[i]);
+                fitness->push_back(err);
+                ranking_tmp.push_back(ranking[i]);
             }
 
-            j++;
+            ++ranking_tmp_it;
         }
 
         std::vector<int> ranking_tmp_vec{std::make_move_iterator(std::begin(ranking_tmp)),
@@ -200,7 +198,7 @@ namespace genitor2 {
      * @param best the error of the best solution found so for
      * @return the crossover length
      */
-    int Genetic::crossoverLength(float best) {
+    int Genetic::crossoverLength(float best) const {
         int crossoverLength = 12;
         if (best <= 2) {
             crossoverLength = 2;
@@ -275,7 +273,7 @@ namespace genitor2 {
     void Genetic::print(torch::Tensor &colTensor) {
         // creating a new tensor with the same size as the colTensor
         torch::Tensor tensor = torch::tensor({1, colTensor.size(1)});
-        tensor[1] = colTensor;
+        tensor[1] = colTensor; // TODO: is this still correct?s
         std::cout << tensor << std::endl;
     }
 
@@ -366,7 +364,7 @@ namespace genitor2 {
     Equation *Genetic::mutateDirected(Equation *net, int replacement) {
 
         float previousBest = net->squaredError();
-        float currentBest = previousBest;
+        float currentBest;
         int j = 1;
 
         Equation *target = population[popSize - replacement];
@@ -388,7 +386,6 @@ namespace genitor2 {
                 target->linear[j] = target->linear[j] + 1;
             } else {
                 // target performs better or equal to net
-                previousBest = currentBest;
                 break;
             }
         }
@@ -421,12 +418,9 @@ namespace genitor2 {
      * @param tensor the tensor to be replicated
      * @return a new object with same values as tensor
      */
-    torch::Tensor copy1DTensor(const torch::Tensor& tensor) {
+    torch::Tensor copy1DTensor(const torch::Tensor &tensor) {
         torch::Tensor copy = tensor.detach().clone();
-        return copy; //TODO move?
+        return copy;
     }
-
-
-//return Genetic
 
 }//namespace

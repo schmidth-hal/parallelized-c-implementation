@@ -5,15 +5,15 @@
 #include <list>
 #include <tuple>
 #include <vector>
+#include <string>
 #include <torch/torch.h>
 
 #include "equations.h"
 
-namespace genitor2
-{
+namespace genitor2 {
     class Genetic {
     public:
-        // alphabet
+        std::vector<std::string> *alphabet;
         std::vector<Equation *> population;
         int size;
         int binaryLength;
@@ -26,17 +26,17 @@ namespace genitor2
 
         void convertToDecimal();
 
-        std::list<float>* rank();
+        std::list<float> *rank();
 
-        std::list<float> * train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+        std::list<float> *train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
-        int crossoverLength(float best);
+        int crossoverLength(float best) const;
 
         std::tuple<int, int> chooseParents(std::vector<int> &alreadyUsed);
 
         int randomParentIndex();
 
-        void print(torch::Tensor& colTensor);
+        void print(torch::Tensor &colTensor);
 
         //tensor1D crossingOver(parent1, parent2, pos, length);
 
@@ -44,15 +44,15 @@ namespace genitor2
 
         //tensor mutate(tensor, numMutations);
 
-        Equation* mutateDirected(Equation *net, int replacement);
+        Equation *mutateDirected(Equation *net, int replacement);
 
-        Equation* final();
+        Equation *final();
 
     private:
         int popSize;
         std::mt19937 *randomGen;
     };
 
-    torch::Tensor copy1DTensor(const torch::Tensor& tensor);
+    torch::Tensor copy1DTensor(const torch::Tensor &tensor);
 }
 #endif // !GENETIC_H
