@@ -112,7 +112,7 @@ namespace genitor2 {
     }
 
 
-    /** TODO Leah
+    /**
      * Performs the genetic training algorithm
      * @param epochs the number of iterations to be executed
      * @param crossoverLength the static length of crossOver, 0 if dynamic crossover length is to be used
@@ -129,14 +129,14 @@ namespace genitor2 {
         int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
         float bestFitness = fit->front();
         std::cout << "Initial error: " << bestFitness << std::endl;
-        //int size = #self.alphabet * self.size * self.size
+        int size = alphabet->size() * size * size;
         int binDigits = numOfWeights * binaryLength;
         bool dynamicCrossover = crossoverLength == 0;
         for (int i = 0; i < epochs; i++) {
             if (dynamicCrossover)
                 crossoverLength = Genetic::crossoverLength(fit->front());
 
-            //offspring = torch.zeros(recombs, size*self.binaryLength):byte() TODO tensor als Tensor1D (was ist Tensor in Equation??)
+            torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}).toType(torch::ScalarType::Byte);
             int q1 = -1, q2 = -1;
             std::vector<int> alreadyUsed;
             for (int j = 0; j < recombs; j++) {
@@ -150,11 +150,14 @@ namespace genitor2 {
                     q2 = std::get<1>(q);
                 }
 
-                //offspring[j] = crossingOver(self.population[self.ranking[q1]].binary, self.population[self.ranking[q2]].binary,math.random(1, binDigits - crossoverLength), crossoverLength)--(size - 1) * self.binaryLength
+                std::uniform_int_distribution<> dis(1, binDigits - crossoverLength); // define the range
+                int rand = dis(*randomGen);
+                offspring[j] = crossingOver(population[ranking[q1]]->binary, population[ranking[q2]]->binary, rand,
+                                            crossoverLength); //(size - 1) * binaryLength
             }
             int k = 1;
             for (int j = popSize - 1; j > popSize - recombs; j--) {
-                //self.population[self.ranking[j]].binary = offspring[k]
+                population[ranking[j]]->binary = offspring[k];
                 maxId = maxId + 1;
                 population.at(ranking.at(j))->id = maxId;
                 k = k + 1;
@@ -277,9 +280,8 @@ namespace genitor2 {
         std::cout << tensor << std::endl;
     }
 
-#if 0
 
-    /** TODO LEAH
+    /**
      * Perform the crossing-over between two parents
      * Two parents are combined by crossing-over (i.e. swapping) their binary encodings
      * corresponding beginning at position pos.
@@ -290,46 +292,41 @@ namespace genitor2 {
      * @param length length of the crossover
      * @return offspring (copy of) one of the parents (chosen randomly) *after* the recombination occurred
      */
-        tensor1D Genetic::crossingOver(parent1, parent2, pos, length) {
-            local p1 = copy1DTensor(parent1)
-            local p2 = copy1DTensor(parent2)
-            for
-            i = pos, pos + length
-            do
-                local tmp = p1[i]
-                p1[i] = p2[i]
-            p2[i] = tmp
-            end
-            local offspring = p1
-            if math.random(1, 2) == 1
-            then
-                    offspring = p2
-            end
-            local distance = Genetic.hammingDistance(parent1, parent2)
-            Genetic.mutate(offspring, (offspring:size(1) - distance) / 4)
-            return offspring
+    torch::Tensor Genetic::crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length) {
+        torch::Tensor p1 = copy1DTensor(parent1);
+        torch::Tensor p2 = copy1DTensor(parent2);
+        for (int i = pos; i < pos + length; i++) {
+            auto tmp = p1[i];
+            p1[i] = p2[i];
+            p2[i] = tmp;
         }
 
+        torch::Tensor offspring = p1;
+        std::uniform_int_distribution<> dis(1, 2); // define the range
+        int rand = dis(*randomGen);
+        if (rand == 1) {
+            offspring = p2;
+        }
+        int distance = hammingDistance(parent1, parent2);
+        mutate(offspring, (offspring.size(1) - distance) / 4);
+        return offspring;
+    }
 
-    /** TODO Leah
+
+    /**
      * Compute the Hamming distance between two chromosomes represented as 1D tensors
      * @param tensor1 the first tensor
      * @param2 tensor2 the 2nd tensor
      * @return the Hamming distance between the input tensors
      */
-        int Genetic::hammingDistance(tensor1, tensor2) {
-            local dist = 0
-            for
-            i = 1, tensor1:size(1)
-            do
-                if tensor1[i]
-            ~ = tensor2[i]
-            then
-                    dist = dist + 1
-            end
-                    end
-            return dist
+    int Genetic::hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2) {
+        int dist = 0;
+        for (int i = 0; i < tensor1.size(1); i++) {
+            if (tensor1[i].item<uint8_t>() != tensor2[i].item<uint8_t>())
+                dist = dist + 1;
         }
+        return dist;
+    }
 
 
     /** TODO Leah
@@ -338,22 +335,19 @@ namespace genitor2 {
      * @param numMutations the number of mutations, i.e. bits to be flipped
      * @return the tensor after mutation with some bits flipped
      */
-        tensor Genetic::mutate(tensor, numMutations) {
-            for
-            k = 1, numMutations
-            do
-                j = math.random(1, tensor:size(1))
-            if tensor[j] == 0
-            then
-                    tensor[j] = 1
+    torch::Tensor Genetic::mutate(torch::Tensor &tensor, int numMutations) {
+        for (int k = 0; k < numMutations; k++) {
+            std::uniform_int_distribution<> dis(1, tensor.size(1)); // define the range
+            int j = dis(*randomGen);
+            if (tensor[j].item<uint8_t>() == 0)
+                tensor[j] = 1;
             else
-            tensor[j] = 0
-            end
-                    end
-            return tensor
-        }
+                tensor[j] = 0;
 
-#endif
+        }
+        return tensor;
+    }
+
 
     /**
      * Perform a directed mutation operation on the net

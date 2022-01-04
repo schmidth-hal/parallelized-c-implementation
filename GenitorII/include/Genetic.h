@@ -38,11 +38,11 @@ namespace genitor2 {
 
         void print(torch::Tensor &colTensor);
 
-        //tensor1D crossingOver(parent1, parent2, pos, length);
+        torch::Tensor crossingOver(torch::Tensor& parent1, torch::Tensor& parent2, int pos, int length);
 
-        //int hammingDistance(tensor1, tensor2);
+        int hammingDistance(torch::Tensor& tensor1, torch::Tensor& tensor2);
 
-        //tensor mutate(tensor, numMutations);
+        torch::Tensor mutate(torch::Tensor& tensor, int numMutations);
 
         Equation *mutateDirected(Equation *net, int replacement);
 
