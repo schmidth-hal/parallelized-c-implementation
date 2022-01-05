@@ -1,13 +1,29 @@
-cmake_minimum_required (VERSION 2.8.11)
+cmake_minimum_required(VERSION 3.0 FATAL_ERROR)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+project (GenitorII)
 
-project (GA4GPU)
-set( MAIN_SRC
+set( GENITOR2_SRC
     src/main.cpp
-)
+    src/Genetic.cpp
+	src/equations.cpp
+	src/Semiring.cpp
+	src/forward.cpp
+	)
 
-add_executable (GA4GPU ${MAIN_SRC})
-set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT GA4GPU)
-add_subdirectory (GenitorII)
-target_link_libraries(GA4GPU genitor2)
+set( GENITOR2_HEADERS        
+     include/Genetic.h
+	 include/equations.h
+	 include/Semiring.h
+	 include/forward.h
+	 )
+
+add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )
+target_include_directories(GenitorII PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+if (MSVC)
+	set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT GenitorII)
+endif (MSVC)
+
+find_package(Torch REQUIRED)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${TORCH_CXX_FLAGS}")
+target_link_libraries(GenitorII "${TORCH_LIBRARIES}")
