@@ -1,19 +1,85 @@
 #ifndef EQUATIONS_H
 #define EQUATIONS_H
 
+#include <vector>
 #include <torch/torch.h>
+#include <iostream>
+#include "Semiring.h"
 
-namespace genitor2
-{
-    class Equation{
-    public:
-        float squaredError();
-        void convertToDecimal();
-        int id;
-        torch::Tensor linear;
-        torch::Tensor binary;
-    };
+namespace genitor2 {
     // ToDo: add here functions definition. Realization of functions should be in equations.cpp
+
+    // Implements a population member (SNN) for the Genitor algorithm.
+    class Equations {
+
+    public:
+        int id;
+        std::vector<char> alphabet;
+        std::vector<char> trainingData;
+        std::vector<float> testData;
+        torch::Tensor weights;
+        torch::Tensor binary;
+        torch::Tensor linear;
+        int size;
+        int binaryLength;
+        int maxNum;
+
+
+        Equations(int id, int min, int max, int size, int trainingsDataId, int testDataId);
+
+        //doesnt return array but overwrittes data on pointer
+        void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);
+
+        void convertToDecimal();
+
+        void setSemiring(Semiring s);
+
+        torch::Tensor randomMatrix(int alphabet, int min, int max, int n);
+
+        torch::Tensor zeroMatrix(int alpha, int n);
+
+        torch::Tensor oneMatrix(int alpha, int n);
+
+        void setWeights(torch::Tensor weightTensor);
+
+        torch::Tensor getWeights();
+
+        void setWeightsFromLinear();
+
+        void setSeries(std::vector<float> series);
+
+        std::vector<float> getSeries();
+
+        void setNumberOfStates(int stateNum);
+
+        int getNumberOfStates();
+
+        void setAlphabet(std::vector<char> sigma);
+
+        std::vector<char> getAlphabet();
+
+        void setTrainingsData(std::vector<char> set);
+
+        double getStateValue(int i, std::string word);
+
+        int lookUpSymbolIndex(char symbol);
+
+        double forward(std::string word); //not sure
+
+        float squaredError();
+
+        void printWeights(int alpha);
+
+        void printAutomaton();
+
+        void exportAutomatonToFile(std::string name);
+
+        void drawAutomaton(std::string name);
+
+        void printStatesAfter(std::string word);
+
+        ~Equations();
+    };
 
 }
 #endif // !EQUATIONS_H

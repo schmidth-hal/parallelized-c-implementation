@@ -14,7 +14,7 @@ namespace genitor2 {
     class Genetic {
     public:
         std::vector<std::string> *alphabet;
-        std::vector<Equation *> population;
+        std::vector<Equations *> population;
         int size;
         int binaryLength;
         int numOfWeights;
@@ -36,17 +36,17 @@ namespace genitor2 {
 
         int randomParentIndex();
 
-        void print(torch::Tensor &colTensor);
+        void print(torch::Tensor &colTensor) const;
 
-        torch::Tensor crossingOver(torch::Tensor& parent1, torch::Tensor& parent2, int pos, int length);
+        torch::Tensor crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length);
 
-        int hammingDistance(torch::Tensor& tensor1, torch::Tensor& tensor2);
+        int hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2);
 
-        torch::Tensor mutate(torch::Tensor& tensor, int numMutations);
+        torch::Tensor mutate(torch::Tensor &tensor, int numMutations);
 
-        Equation *mutateDirected(Equation *net, int replacement);
+        Equations *mutateDirected(Equations *net, int replacement);
 
-        Equation *final();
+        Equations *final();
 
     private:
         int popSize;

@@ -1,9 +1,18 @@
 #include "Genetic.h"
+#include <torch/torch.h>
 
-int main(int argc, char* argv[])
-{
-    // ToDo: use args to set up path to files or set values required for Genetic configuration. Do not hardcode them. 
+using namespace genitor2;
 
-    // ToDo: here should be the call of Genetic 
-    return 0;
+
+int main() {
+
+    torch::Tensor tensor = torch::rand({3, 1});
+    torch::Tensor tensor2 = torch::rand({2, 3});
+    std::cout << tensor << std::endl;
+    Genetic g(10, 2, 0, 10, 0, 6);
+
+    g.print(tensor);
+
+    std::cout << tensor << std::endl;
 }
+

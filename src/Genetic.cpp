@@ -30,7 +30,7 @@ namespace genitor2 {
         std::cout << "Using seed " << seed << std::endl;
 
         for (int i = 0; i < popSize; i++) {
-            //Equation *eq = new Equation(i, _min, _max, _size, _trainingDataId, _testDataId);
+            //Equations *eq = new Equations(i, _min, _max, _size, _trainingDataId, _testDataId);
             // population[i] = eq;
         }
 
@@ -273,11 +273,8 @@ namespace genitor2 {
      * Print a column tensor in readable format
      * @param colTenspr the column tensor to be printed
      */
-    void Genetic::print(torch::Tensor &colTensor) {
-        // creating a new tensor with the same size as the colTensor
-        torch::Tensor tensor = torch::tensor({1, colTensor.size(1)});
-        tensor[1] = colTensor; // TODO: is this still correct?s
-        std::cout << tensor << std::endl;
+    void Genetic::print(torch::Tensor &colTensor) const {
+        std::cout << colTensor.t() << std::endl;
     }
 
 
@@ -308,7 +305,7 @@ namespace genitor2 {
             offspring = p2;
         }
         int distance = hammingDistance(parent1, parent2);
-        mutate(offspring, (offspring.size(1) - distance) / 4);
+        mutate(offspring, (int) (offspring.size(1) - distance) / 4);
         return offspring;
     }
 
@@ -329,7 +326,7 @@ namespace genitor2 {
     }
 
 
-    /** TODO Leah
+    /**
      * Perform the mutation operation on a chromosome
      * @param tensor the chromosome represented as 1D tensor to be mutated
      * @param numMutations the number of mutations, i.e. bits to be flipped
@@ -355,13 +352,13 @@ namespace genitor2 {
      * @param replacement the offset index of the pop member which shall be replaced by directed mutation (usualy a low-ranked member - use replacement = 1 for last member, higher values for better ranked members)
      * @return the chromosome represented as 1D tensor after directed mutation
      */
-    Equation *Genetic::mutateDirected(Equation *net, int replacement) {
+    Equations *Genetic::mutateDirected(Equations *net, int replacement) {
 
         float previousBest = net->squaredError();
         float currentBest;
         int j = 1;
 
-        Equation *target = population[popSize - replacement];
+        Equations *target = population[popSize - replacement];
         target->linear = copy1DTensor(net->linear);
 
         // adjust the target step by step by replacing its components with the mutated ones from net
@@ -386,7 +383,7 @@ namespace genitor2 {
 
         auto *array = new std::vector<int>;
         for (int i = 1; i < target->linear.size(1); i++) {
-            //Equation::convertIntToBinary(target->linear[i], binaryLength, array);
+            //Equations::convertIntToBinary(target->linear[i], binaryLength, array);
         }
         target->binary = (torch::tensor(array)).toType(torch::ScalarType::Byte);
 
@@ -402,7 +399,7 @@ namespace genitor2 {
  * @return the population member with the least squared error
  */
 
-    Equation *Genetic::final() {
+    Equations *Genetic::final() {
         return population[ranking[0]];
     }
 
