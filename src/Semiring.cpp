@@ -1,6 +1,4 @@
 #include "Semiring.h"
-#include <cstdlib>
-#include <torch/torch.h>
 
 namespace genitor2 {
     /**
@@ -15,9 +13,9 @@ namespace genitor2 {
      * @param closure a unary function implementing the closure operation. Can be nullptr if the semiring is not complete.
      * @param extension a table containing additional semiring elements such as infinity used in the semiring.
      */
-    Semiring::Semiring(double _zero, double _one, double (*_addition)(double, double),
-                       double (*_multiplication)(double, double),
-                       double (*_closure)(double, double), double *_extension)
+    Semiring::Semiring(int64_t _zero, int64_t _one, int64_t (*_addition)(int64_t, int64_t),
+                       int64_t (*_multiplication)(int64_t, int64_t),
+                       int64_t (*_closure)(int64_t, int64_t), int64_t *_extension)
             :
             zero(_zero),
             one(_one),
@@ -46,15 +44,36 @@ namespace genitor2 {
     };
 
     /**
-     * @brief TODO: Custom tensormult ??
+     * @brief Custom tensormult - Looks like a Matrix-Multiplication with custom addition and multiplication
      *
-     * @param x ?? probably 2D array
-     * @param y ?? probably 2D array
-     * @return double ?? probably 2D array
+     * @param x torch tensor
+     * @param y torch tensor
+     * @return torch tensor
      */
     torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) {
         // TODO
         return torch::zeros({1, 1}, torch::kLong);
+
+
+        int dimX = x.size(1);
+        int dimY = y.size(2);
+        torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
+        int64_t sum, temp;
+        for (uint i = 0; i < dimX; i++)
+        {
+            for (uint j = 0; j < dimY; j++)
+            {
+                sum = this->zero;
+                for (uint k = 0; k < x.size(2); k++)
+                {
+                    temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
+                    sum = this->add(sum, temp);
+                }
+                res[i][j] = sum;
+            }
+        }
+
+        return res;
     };
 
     /**
@@ -65,8 +84,8 @@ namespace genitor2 {
      * @param zero the zero in the semiring (i.e. additive neutral element).
      * @param one the semiring's unit.
      */
-    void Semiring::getSignature(double (*_addition)(double, double), double (*_multiplication)(double, double),
-                                double *_zero, double *_one) {
+    void Semiring::getSignature(int64_t (*_addition)(int64_t, int64_t), int64_t (*_multiplication)(int64_t, int64_t),
+                                int64_t *_zero, int64_t *_one) {
         _addition = add;
         _multiplication = mult;
         *_zero = zero;

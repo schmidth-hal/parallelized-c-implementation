@@ -13,9 +13,9 @@
 
 namespace genitor2 {
 
-    double addition(double x, double y) { return x + y; }
+    int64_t addition(int64_t x, int64_t y) { return x + y; }
 
-    double max(double x, double y) {
+    int64_t max(int64_t x, int64_t y) {
         if (x > y) { return x; }
         else { return y; }
     }

@@ -1,6 +1,7 @@
 #ifndef SEMIRING_H
 #define SEMIRING_H
 
+#include <cstdlib>
 #include <torch/torch.h>
 
 namespace genitor2 {
@@ -18,30 +19,30 @@ namespace genitor2 {
 
 
     public:
-        double (*closure)(double, double);
+        int64_t (*closure)(int64_t, int64_t);
 
-        double *extension;
+        int64_t *extension;
 
-        double (*add)(double, double);
+        int64_t (*add)(int64_t, int64_t);
 
-        double (*mult)(double, double);
+        int64_t (*mult)(int64_t, int64_t);
 
         torch::Tensor tensormult(torch::Tensor x, torch::Tensor y);
 
         bool completeSemiring;
-        double zero;
-        double one;
+        int64_t zero;
+        int64_t one;
 
-        Semiring(double _zero, double _one, double (*_addition)(double, double),
-                 double (*_multiplication)(double, double),
-                 double (*_closure)(double, double), double *_extension);
+        Semiring(int64_t _zero, int64_t _one, int64_t (*_addition)(int64_t, int64_t),
+                 int64_t (*_multiplication)(int64_t, int64_t),
+                 int64_t (*_closure)(int64_t, int64_t), int64_t *_extension);
 
         Semiring() {   // Semiring for natural numbers
             Semiring(
                     0,
                     1,
-                    [](double x, double y) -> double { return x + y; },
-                    [](double x, double y) -> double { return x * y; },
+                    [](int64_t x, int64_t y) -> int64_t { return x + y; },
+                    [](int64_t x, int64_t y) -> int64_t { return x * y; },
                     nullptr,
                     nullptr
             );
@@ -49,8 +50,8 @@ namespace genitor2 {
 
         ~Semiring();
 
-        void getSignature(double (*_addition)(double, double), double (*_multiplication)(double, double), double *_zero,
-                          double *_one);
+        void getSignature(int64_t (*_addition)(int64_t, int64_t), int64_t (*_multiplication)(int64_t, int64_t), int64_t *_zero,
+                          int64_t *_one);
     };
 
 }
