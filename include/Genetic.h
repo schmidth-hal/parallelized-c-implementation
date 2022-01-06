@@ -13,7 +13,7 @@
 namespace genitor2 {
     class Genetic {
     public:
-        std::vector<std::string> *alphabet;
+        const std::vector<char> alphabet {'X', 'o' };
         std::vector<Equations *> population;
         int size;
         int binaryLength;

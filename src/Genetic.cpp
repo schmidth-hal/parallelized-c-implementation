@@ -21,7 +21,11 @@ namespace genitor2 {
  */
     Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, unsigned int _trainingDataId,
                      unsigned int _testDataId)
-            : popSize(_popSize), size(_nnSize), population(_popSize), ranking(_popSize) {
+            : popSize(_popSize)
+            , size(_nnSize)
+            , population(_popSize)
+            , ranking(_popSize)
+    {
 
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -38,7 +42,7 @@ namespace genitor2 {
         // alphabet = {1: {"X","o"}} in data
         //alphabet = Data.alphabet[_trainingDataId];
         binaryLength = std::floor(std::log2(_max) + 1);
-        numOfWeights = (int) alphabet->size() * size * size;
+        numOfWeights = alphabet.size() * size * size;
 
         for (int i = 0; i < popSize; i++) {
             ranking[i] = i;
@@ -129,7 +133,7 @@ namespace genitor2 {
         int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
         float bestFitness = fit->front();
         std::cout << "Initial error: " << bestFitness << std::endl;
-        int size = alphabet->size() * size * size;
+        int size = alphabet.size() * size * size;
         int binDigits = numOfWeights * binaryLength;
         bool dynamicCrossover = crossoverLength == 0;
         for (int i = 0; i < epochs; i++) {
