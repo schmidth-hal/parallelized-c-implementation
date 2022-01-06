@@ -1,10 +1,12 @@
 /** Implementation of a variant of Genitor to train SNNs. */
 
+#include "Genetic.h"
+
 #include <cmath>
 #include <iostream>
 #include <chrono>
 
-#include "Genetic.h"
+#include "data.h"
 
 
 namespace genitor2 {
@@ -19,13 +21,9 @@ namespace genitor2 {
  * @param trainingDataId Id for the training data arguments, i.e. words to be used, as specified in Data.lua
  * @param testDataId Id for the training data output, i.e. f(w), as specified in  Data.lua
  */
-    Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, unsigned int _trainingDataId,
-                     unsigned int _testDataId)
-            : popSize(_popSize)
-            , size(_nnSize)
-            , population(_popSize)
-            , ranking(_popSize)
-    {
+    Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, const Data &_data, size_t _trainingDataId,
+                     size_t _testDataId)
+            : popSize(_popSize), size(_nnSize), population(_popSize), ranking(_popSize), alphabet(*_data.alphabet) {
 
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -34,15 +32,13 @@ namespace genitor2 {
         std::cout << "Using seed " << seed << std::endl;
 
         for (int i = 0; i < popSize; i++) {
-            //Equations *eq = new Equations(i, _min, _max, _size, _trainingDataId, _testDataId);
-            // population[i] = eq;
+            auto *eq = new Equations(i, _min, _max, _nnSize, _data, _trainingDataId, _testDataId);
+            population[i] = eq;
         }
 
         maxId = popSize;
-        // alphabet = {1: {"X","o"}} in data
-        //alphabet = Data.alphabet[_trainingDataId];
         binaryLength = std::floor(std::log2(_max) + 1);
-        numOfWeights = alphabet.size() * size * size;
+        numOfWeights = (int) alphabet.size() * size * size;
 
         for (int i = 0; i < popSize; i++) {
             ranking[i] = i;

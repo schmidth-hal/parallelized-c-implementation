@@ -5,6 +5,7 @@
 #include <torch/torch.h>
 #include <iostream>
 #include "Semiring.h"
+#include "data.h"
 
 namespace genitor2 {
     // ToDo: add here functions definition. Realization of functions should be in equations.cpp
@@ -14,9 +15,9 @@ namespace genitor2 {
 
     public:
         int id;
-        std::vector<char> alphabet;
-        std::vector<char> trainingData;
-        std::vector<float> testData;
+        std::vector<char> &alphabet;
+        std::vector<std::string> &trainingData;
+        std::vector<float> &testData;
         torch::Tensor weights;
         torch::Tensor binary;
         torch::Tensor linear;
@@ -25,7 +26,7 @@ namespace genitor2 {
         int maxNum;
 
 
-        Equations(int id, int min, int max, int size, int trainingsDataId, int testDataId);
+        Equations(int id, int min, int max, int size, const Data &data, size_t trainingsDataId, size_t testDataId);
 
         //doesnt return array but overwrittes data on pointer
         void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);
@@ -46,7 +47,7 @@ namespace genitor2 {
 
         void setWeightsFromLinear();
 
-        void setSeries(const std::vector<float>& series);
+        void setSeries(const std::vector<float> &series);
 
         std::vector<float> getSeries();
 
@@ -54,17 +55,17 @@ namespace genitor2 {
 
         int getNumberOfStates();
 
-        void setAlphabet(const std::vector<char>& sigma);
+        void setAlphabet(const std::vector<char> &sigma);
 
         std::vector<char> getAlphabet();
 
-        void setTrainingsData(const std::vector<char>& set);
+        void setTrainingsData(const std::vector<std::string> &set);
 
-        double getStateValue(int i, const std::string& word);
+        double getStateValue(int i, const std::string &word);
 
         int lookUpSymbolIndex(char symbol);
 
-        double forward(const std::string& word); //not sure
+        double forward(const std::string &word); //not sure
 
         float squaredError();
 
@@ -72,11 +73,11 @@ namespace genitor2 {
 
         void printAutomaton();
 
-        void exportAutomatonToFile(const std::string& name);
+        void exportAutomatonToFile(const std::string &name);
 
-        void drawAutomaton(const std::string& name);
+        void drawAutomaton(const std::string &name);
 
-        void printStatesAfter(const std::string& word);
+        void printStatesAfter(const std::string &word);
 
         ~Equations();
     };

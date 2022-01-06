@@ -9,13 +9,15 @@ set( GENITOR2_SRC
 	src/equations.cpp
 	src/Semiring.cpp
 	src/forward.cpp
-	)
+	src/data.cpp
+		)
 
-set( GENITOR2_HEADERS        
+set( GENITOR2_HEADERS
      include/Genetic.h
 	 include/equations.h
 	 include/Semiring.h
 	 include/forward.h
+     include/data.h
 	 )
 
 add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )

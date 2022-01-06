@@ -6,21 +6,23 @@
 #include <tuple>
 #include <vector>
 #include <string>
+
 #include <torch/torch.h>
 
 #include "equations.h"
+#include "data.h"
 
 namespace genitor2 {
     class Genetic {
     public:
-        const std::vector<char> alphabet {'X', 'o' };
+        std::vector<char> &alphabet;
         std::vector<Equations *> population;
         int size;
         int binaryLength;
         int numOfWeights;
         std::vector<int> ranking;
 
-        Genetic(int popSize, int nnSize, int min, int max, unsigned int trainingDataId, unsigned int testDataId);
+        Genetic(int popSize, int nnSize, int min, int max, const Data &data, size_t trainingDataId, size_t testDataId);
 
         ~Genetic() noexcept;
 
