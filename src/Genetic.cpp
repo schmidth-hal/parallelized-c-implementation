@@ -125,11 +125,11 @@ namespace genitor2 {
         std::list<float> *fit = rank();
         auto time = std::chrono::high_resolution_clock::now();
         auto startingTime = time;
-        float previousError = population[ranking[0]]->squaredError();
-        int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
+        //float previousError = population[ranking[0]]->squaredError();
+        //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
         float bestFitness = fit->front();
         std::cout << "Initial error: " << bestFitness << std::endl;
-        int size = alphabet.size() * size * size;
+        int size = (int) alphabet.size() * size * size;
         int binDigits = numOfWeights * binaryLength;
         bool dynamicCrossover = crossoverLength == 0;
         for (int i = 0; i < epochs; i++) {

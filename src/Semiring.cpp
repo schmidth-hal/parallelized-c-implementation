@@ -51,12 +51,9 @@ namespace genitor2 {
      * @return torch tensor
      */
     torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) {
-        // TODO
-        return torch::zeros({1, 1}, torch::kLong);
 
-
-        int dimX = x.size(1);
-        int dimY = y.size(2);
+        int dimX = x.size(0);
+        int dimY = y.size(1);
         torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
         int64_t sum, temp;
         for (size_t i = 0; i < dimX; i++)
@@ -64,7 +61,7 @@ namespace genitor2 {
             for (size_t j = 0; j < dimY; j++)
             {
                 sum = this->zero;
-                for (size_t k = 0; k < x.size(2); k++)
+                for (size_t k = 0; k < x.size(1); k++)
                 {
                     temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
                     sum = this->add(sum, temp);

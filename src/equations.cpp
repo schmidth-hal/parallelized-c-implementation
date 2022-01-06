@@ -37,9 +37,9 @@ namespace genitor2 {
             testData(*_data.testData) {
 
         binaryLength = floor(log2(max) + 1);
-        maxNum = pow(2, binaryLength) - 1;
-        weights = randomMatrix(alphabet.size(), min, max, size);
-        linear = torch::empty(alphabet.size() * size * size, torch::kLong);
+        maxNum = (int) pow(2, binaryLength) - 1;
+        weights = randomMatrix((int) alphabet.size(), min, max, size);
+        linear = torch::empty((int) alphabet.size() * size * size, torch::kLong);
         std::vector<int> tempBinary;
         int m = 0;
         auto weights_a = weights.accessor<int64_t, 3>();
@@ -56,7 +56,7 @@ namespace genitor2 {
     }
 
     /**
-    * Converts an unsigned integer to binary representation(leftmost position is most significant bit).
+    * Converts an unsigned integer to binary representation (leftmost position is most significant bit).
     * @param int the (unsigned) integer to be converted.
     * @param bits the number of bits used to represent the integer in binary. Must be high enough to properly store the entire number
     * @param array the binary representation will be stored in this vector
@@ -65,7 +65,7 @@ namespace genitor2 {
     void Equations::convertIntToBinary(unsigned int num, int bits, std::vector<int> &array) {
         int pos = 0;
         if (!array.empty()) {
-            pos = array.size();
+            pos = (int) array.size();
             for (int i = pos; num > 0; i++) {
                 array.insert(array.begin() + pos, num % 2);
                 num = num / 2;
@@ -256,6 +256,7 @@ namespace genitor2 {
         return stateVal;
     }
 
+    // TODO use better data structure for this
     //Look up the index number of a symbol of the alphabet
     //@param symbol a character to look the index up for
     int Equations::lookUpSymbolIndex(char symbol) {
@@ -272,17 +273,21 @@ namespace genitor2 {
     // @param word the word to perform the forward pass for
     // @return the value after performing a forward pass on input word
     double Equations::forward(const std::string &word) {
-        long long length = *((long *) ((void *) word.length()));
-        torch::Tensor states = torch::zeros({length + 1, this->size},
-                                            torch::kLong); //torch::empty(word.length()+1, this->size, torch::kLong);
+        long length = (long) word.length();
+        torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
+        // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
+
         states[0] = torch::zeros(this->size, torch::kLong);
         states[0][0] = semiring->one;
         for (int t = 1; t < word.length() + 1; t++) {
-            states[t] = semiring->tensormult(states[t - 1].contiguous().view(this->size).transpose(1, 2),
-                                             this->weights[this->lookUpSymbolIndex(
-                                                     word[t - 1])]);//idk size * sizeof(long)
+
+            //std::cout << states[t - 1] << std::endl;
+            //std::cout << states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1) << std::endl;
+
+            states[t] = (semiring->tensormult(states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1),
+                                              this->weights[this->lookUpSymbolIndex(word[t - 1])])).view(this->size);
         }
-        return states[word.length() + 1][this->size].item<double>();
+        return states[word.length()][this->size - 1].item<double>();
     }
 
     // Compute the mean squared error of the net for the entire training data.
