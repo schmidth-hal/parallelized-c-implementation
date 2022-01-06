@@ -59,12 +59,12 @@ namespace genitor2 {
         int dimY = y.size(2);
         torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
         int64_t sum, temp;
-        for (uint i = 0; i < dimX; i++)
+        for (size_t i = 0; i < dimX; i++)
         {
-            for (uint j = 0; j < dimY; j++)
+            for (size_t j = 0; j < dimY; j++)
             {
                 sum = this->zero;
-                for (uint k = 0; k < x.size(2); k++)
+                for (size_t k = 0; k < x.size(2); k++)
                 {
                     temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
                     sum = this->add(sum, temp);
