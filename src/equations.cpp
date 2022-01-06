@@ -352,17 +352,25 @@ namespace genitor2 {
 
 
     std::string exec(const char *cmd) {
-        std::array<char, 128> buffer;
-        std::string result;
-        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"),
-                                                      pclose);//Replace popen and pclose with _popen and _pclose for Windows.
-        if (!pipe) {
-            throw std::runtime_error("popen() failed!");
+        //std::array<char, 128> buffer;
+        //std::string result;
+        //std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"),
+        //                                              pclose);//Replace popen and pclose with _popen and _pclose for Windows.
+        //if (!pipe) {
+        //    throw std::runtime_error("popen() failed!");
+        //}
+        //while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
+        //    result += buffer.data();
+        //}
+        //return result;
+        std::ifstream file(cmd);
+        if (!file)
+        {
+            throw std::runtime_error("exec: Error! Can't open file!");
         }
-        while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
-            result += buffer.data();
-        }
-        return result;
+        std::stringstream file_data;
+        file_data << file.rdbuf();
+        return file_data.str();
     }
 
     const char *cmd;
