@@ -42,7 +42,7 @@ namespace genitor2 {
         linear = torch::empty(alphabet.size() * size * size, torch::kLong);
         std::vector<int> tempBinary;
         int m = 0;
-        auto weights_a = weights.accessor<int, 3>();
+        auto weights_a = weights.accessor<int64_t, 3>();
         for (int j = 0; j < alphabet.size(); j++) {
             for (int k = 0; k < size; k++) {
                 for (int l = 0; l < size; l++) {
