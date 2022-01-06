@@ -183,7 +183,7 @@ namespace genitor2 {
     * Set the series to the given series.
     * @param series the function to be used as the series
     * */
-    void Equations::setSeries(std::vector<float> series) {
+    void Equations::setSeries(const std::vector<float>& series) {
         testData = series;
     }
 
@@ -210,7 +210,7 @@ namespace genitor2 {
     * Set alphabet.
     * @param sigma the alphabet as a table of characters
     * */
-    void Equations::setAlphabet(std::vector<char> sigma) {
+    void Equations::setAlphabet(const std::vector<char>& sigma) {
         alphabet = sigma;
     }
 
@@ -220,7 +220,7 @@ namespace genitor2 {
 
     // Set the training data.
     // @param set a table containing the words to be used as input for the series to generate the training data
-    void Equations::setTrainingsData(std::vector<char> set) {
+    void Equations::setTrainingsData(const std::vector<char>& set) {
         trainingData = set;
     }
 
@@ -228,7 +228,7 @@ namespace genitor2 {
     // @param i the neuron corresponding to state i
     // @param word a string
     // @return the value of state i after processing word
-    double Equations::getStateValue(int i, std::string word) {
+    double Equations::getStateValue(int i, const std::string& word) {
         double stateVal = 0;
         if (word.empty()) {
             if (i == 1) { // if true then "and" returns second part aka semiring->one
@@ -270,7 +270,7 @@ namespace genitor2 {
     // Performs a forward pass and returns the output of the neural net, asssuming it is normalised.
     // @param word the word to perform the forward pass for
     // @return the value after performing a forward pass on input word
-    double Equations::forward(std::string word) {
+    double Equations::forward(const std::string& word) {
         long long length = *((long *) ((void *) word.length()));
         torch::Tensor states = torch::zeros({length + 1, this->size},
                                             torch::kLong); //torch::empty(word.length()+1, this->size, torch::kLong);
@@ -324,7 +324,7 @@ namespace genitor2 {
 
     // Export the automaton to a *.gv file to later draw it.
     //@name the file name as string (without extension).
-    void Equations::exportAutomatonToFile(std::string name) {
+    void Equations::exportAutomatonToFile(const std::string& name) {
         std::ofstream myFile;
         myFile.open(name + ".gv");
         myFile << "digraph " << name << " {\n\trankdir=LR\n\tl -> q1 [label=\"" << semiring->one << "\"];\n";
@@ -377,7 +377,7 @@ namespace genitor2 {
 
     // Export automaton to a *.gv file and produce a png file with the drawn automaton
     //@name the file name as string (without extension)
-    void Equations::drawAutomaton(std::string name) {
+    void Equations::drawAutomaton(const std::string& name) {
         this->exportAutomatonToFile(name);
         std::string cmd_str = "dot -Tpng " + name + ".gv -o " + name + ".png";
         cmd_str.length();
@@ -390,7 +390,7 @@ namespace genitor2 {
 
     // Print values of the states (nodes) after processing a word
     //@param word the word to process
-    void Equations::printStatesAfter(std::string word) {
+    void Equations::printStatesAfter(const std::string& word) {
         for (int i = 0; i < this->size; i++) {
             std::cout << "q(" << i << ", " << word << "): " << this->getStateValue(i, word) << std::endl;
         }

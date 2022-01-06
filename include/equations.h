@@ -46,7 +46,7 @@ namespace genitor2 {
 
         void setWeightsFromLinear();
 
-        void setSeries(std::vector<float> series);
+        void setSeries(const std::vector<float>& series);
 
         std::vector<float> getSeries();
 
@@ -54,17 +54,17 @@ namespace genitor2 {
 
         int getNumberOfStates();
 
-        void setAlphabet(std::vector<char> sigma);
+        void setAlphabet(const std::vector<char>& sigma);
 
         std::vector<char> getAlphabet();
 
-        void setTrainingsData(std::vector<char> set);
+        void setTrainingsData(const std::vector<char>& set);
 
-        double getStateValue(int i, std::string word);
+        double getStateValue(int i, const std::string& word);
 
         int lookUpSymbolIndex(char symbol);
 
-        double forward(std::string word); //not sure
+        double forward(const std::string& word); //not sure
 
         float squaredError();
 
@@ -72,11 +72,11 @@ namespace genitor2 {
 
         void printAutomaton();
 
-        void exportAutomatonToFile(std::string name);
+        void exportAutomatonToFile(const std::string& name);
 
-        void drawAutomaton(std::string name);
+        void drawAutomaton(const std::string& name);
 
-        void printStatesAfter(std::string word);
+        void printStatesAfter(const std::string& word);
 
         ~Equations();
     };
