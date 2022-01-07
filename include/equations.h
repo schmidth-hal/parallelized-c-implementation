@@ -5,7 +5,7 @@
 #include <torch/torch.h>
 #include <iostream>
 #include "Semiring.h"
-#include "data.h"
+#include "Config.h"
 
 namespace genitor2 {
     // ToDo: add here functions definition. Realization of functions should be in equations.cpp
@@ -25,8 +25,7 @@ namespace genitor2 {
         int binaryLength;
         int maxNum;
 
-
-        Equations(int id, int min, int max, int size, const Data &data);
+        Equations(int id, const Config& config);
 
         //doesnt return array but overwrittes data on pointer
         void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);

@@ -6,7 +6,6 @@
 #include <iostream>
 #include <chrono>
 
-
 namespace genitor2 {
 
     int maxId = 0; // global Variable
@@ -19,8 +18,8 @@ namespace genitor2 {
  * @param trainingDataId Id for the training data arguments, i.e. words to be used, as specified in Data.lua
  * @param testDataId Id for the training data output, i.e. f(w), as specified in  Data.lua
  */
-    Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, const Data &_data)
-            : popSize(_popSize), size(_nnSize), ranking(_popSize), alphabet(*_data.alphabet) {
+    Genetic::Genetic(const Config &_config)
+            : popSize(_config.popSize), size(_config.nnSize), ranking(_config.popSize), alphabet(_config.alphabet) {
 
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -30,11 +29,11 @@ namespace genitor2 {
 
         population.reserve(popSize);
         for (int i = 0; i < popSize; i++) {
-            population.push_back(Equations(i, _min, _max, _nnSize, _data));
+            population.push_back(Equations(i, _config));
         }
 
         maxId = popSize;
-        binaryLength = std::floor(std::log2(_max) + 1);
+        binaryLength = std::floor(std::log2(_config.max) + 1);
         numOfWeights = (int) alphabet.size() * size * size;
 
         for (int i = 0; i < popSize; i++) {

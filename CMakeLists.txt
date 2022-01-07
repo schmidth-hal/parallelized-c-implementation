@@ -8,14 +8,14 @@ set( GENITOR2_SRC
     src/Genetic.cpp
     src/equations.cpp
     src/Semiring.cpp
-    src/data.cpp
     )
 
 set( GENITOR2_HEADERS
      include/Genetic.h
      include/equations.h
      include/Semiring.h
-     include/data.h
+     include/Config.h
+     include/nlohmann/json.hpp
     )
 
 add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )

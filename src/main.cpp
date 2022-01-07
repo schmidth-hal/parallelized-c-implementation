@@ -1,25 +1,30 @@
-#include "Genetic.h"
 #include <torch/torch.h>
-#include "data.h"
+#include "Genetic.h"
+#include "Config.h"
 
 using namespace genitor2;
 
+int main(int argc, char* argv[])
+{
+    if (argc < 2)
+    {
+        std::cout << "Config file is missed. Please, add path to config as an argument.";
+        return 0;
+    }
 
-int main() {
-    std::cout << "Loading Data ..." << std::endl;
-
-    Data data(loadData());
+    std::cout << "Reading config file..." << std::endl;
+    Config config(argv[1]);
 
     std::cout << "Creating Genetic ..." << std::endl;
+    Genetic g(config);
 
-    Genetic g(20, 2, 0, 2, data);
-    
     std::cout << "Training ..." << std::endl;
-
     g.train(1000, 2, false, false);
-    
-    std::cout << "Resolving ..." << std::endl;
 
+    std::cout << "Resolving ..." << std::endl;
     auto e = g.final();
+
+    std::cout << "Finished." << std::endl;
+    return 0;
 }
 

@@ -11,7 +11,7 @@
 #include <torch/torch.h>
 
 #include "equations.h"
-#include "data.h"
+#include "Config.h"
 
 namespace genitor2 {
     class Genetic {
@@ -23,7 +23,7 @@ namespace genitor2 {
         int numOfWeights;
         std::vector<int> ranking;
 
-        Genetic(int popSize, int nnSize, int min, int max, const Data &data);
+        Genetic(const Config &config);
 
         ~Genetic() noexcept;
 

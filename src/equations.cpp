@@ -10,8 +10,6 @@
 #include <cstring>
 #include <array>
 
-#include "data.h"
-
 namespace genitor2 {
 
     int64_t addition(int64_t x, int64_t y) { return x + y; }
@@ -31,13 +29,13 @@ namespace genitor2 {
     * @param trainingDataId Id for the training data arguments
     * @param testDataId Id for the training data output
     * */
-    Equations::Equations(int id, int min, int max, int size, const Data &_data) :
-            id(id), size(size), alphabet(*_data.alphabet), trainingData(*_data.trainingData),
-            testData(*_data.testData) {
+    Equations::Equations(int id, const Config & _config) :
+            id(id), size(_config.nnSize), alphabet(_config.alphabet), trainingData(_config.trainingData),
+            testData(_config.testData) {
 
-        binaryLength = floor(log2(max) + 1);
+        binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;
-        weights = randomMatrix((int) alphabet.size(), min, max, size);
+        weights = randomMatrix((int) alphabet.size(), _config.min, _config.max, size);
         linear = torch::empty((int) alphabet.size() * size * size, torch::kLong);
         std::vector<int> tempBinary;
         int m = 0;
