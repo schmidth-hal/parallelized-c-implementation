@@ -108,11 +108,11 @@ namespace genitor2 {
         float bestFitness = fit.front();
         std::cout << "Initial error: " << bestFitness << std::endl;
         int size = (int) this->alphabet.size() * this->size * this->size;
-        int binDigits = numOfWeights * binaryLength;
-        bool dynamicCrossover = crossoverLength == 0;
+        int binDigits = this->numOfWeights * this->binaryLength;
+        bool dynamicCrossover = (crossoverLength == 0);
         for (int i = 0; i < epochs; i++) {
             if (dynamicCrossover)
-                crossoverLength = Genetic::crossoverLength(fit.front());
+                crossoverLength = this->crossoverLength(fit.front());
 
             torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
             int q1 = -1, q2 = -1;
@@ -128,8 +128,8 @@ namespace genitor2 {
                     q2 = std::get<1>(q);
                 }
 
-                std::uniform_int_distribution<> dis(1, binDigits - crossoverLength); // define the range
-                int rand = dis(*randomGen);
+                std::uniform_int_distribution<> dis(0, binDigits - crossoverLength); // define the range
+                int rand = dis(*this->randomGen);
                 offspring[j] = crossingOver(population[ranking[q1]].binary, population[ranking[q2]].binary, rand,
                                             crossoverLength); //(size - 1) * binaryLength
             }

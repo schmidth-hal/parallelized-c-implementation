@@ -51,7 +51,7 @@ namespace genitor2 {
                 }
             }
         }
-        binary = torch::tensor(tempBinary, torch::kInt);
+        binary = torch::tensor(tempBinary, torch::kByte);
     }
 
     /**

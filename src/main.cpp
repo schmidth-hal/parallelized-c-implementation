@@ -12,7 +12,7 @@ int main() {
 
     std::cout << "Creating Genetic ..." << std::endl;
 
-    Genetic g(20, 2, 0, 2, data, 1, 1);
+    Genetic g(20, 2, 0, 2, data);
     
     std::cout << "Training ..." << std::endl;
 
