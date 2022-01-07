@@ -23,7 +23,7 @@ namespace genitor2 {
  */
     Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, const Data &_data, size_t _trainingDataId,
                      size_t _testDataId)
-            : popSize(_popSize), size(_nnSize), population(_popSize), ranking(_popSize), alphabet(*_data.alphabet) {
+            : popSize(_popSize), size(_nnSize), ranking(_popSize), alphabet(*_data.alphabet) {
 
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -31,9 +31,9 @@ namespace genitor2 {
 
         std::cout << "Using seed " << seed << std::endl;
 
+        population.reserve(popSize);
         for (int i = 0; i < popSize; i++) {
-            auto *eq = new Equations(i, _min, _max, _nnSize, _data, _trainingDataId, _testDataId);
-            population[i] = eq;
+            population.push_back(Equations(i, _min, _max, _nnSize, _data, _trainingDataId, _testDataId));
         }
 
         maxId = popSize;
@@ -51,9 +51,6 @@ namespace genitor2 {
  */
     Genetic::~Genetic() noexcept {
         delete randomGen;
-        for (int i = 0; i < popSize; i++) {
-            delete (population[i]);
-        }
     }
 
 
@@ -62,7 +59,7 @@ namespace genitor2 {
  */
     void Genetic::convertToDecimal() {
         for (int i = 0; i < popSize; i++) {
-            population[i]->convertToDecimal();
+            population[i].convertToDecimal();
         }
     }
 
@@ -73,23 +70,23 @@ namespace genitor2 {
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
-    std::list<float> *Genetic::rank() {
+    std::list<float> &&Genetic::rank() {
 
         std::list<int> ranking_tmp(1, ranking[0]);
-        auto *fitness = new std::list<float>(1, population[ranking[0]]->squaredError());
+        std::list<float> fitness(1, population[ranking[0]].squaredError());
 
         for (int i = 1; i < popSize; i++) { // for all the other genotypes in the population
             bool inserted = false;
 
-            float err = population[ranking[i]]->squaredError(); // err of the currently picked genotype
+            float err = population[ranking[i]].squaredError(); // err of the currently picked genotype
             //auto fitness_it(fitness->begin());
             auto ranking_tmp_it(ranking_tmp.begin());
 
             // go through the already ranked genotypes in ranking_tmp and insert the current genotype where it fits (based on its error)
-            for (auto fitness_it = fitness->begin(); fitness_it != fitness->end(); ++fitness_it) {
+            for (auto fitness_it = fitness.begin(); fitness_it != fitness.end(); ++fitness_it) {
                 if (err < *fitness_it) {
                     // insert err at pos fitness_it and push the element at fitness_it to pos fitness_it+1
-                    fitness->insert(fitness_it, err);
+                    fitness.insert(fitness_it, err);
                     ranking_tmp.insert(ranking_tmp_it, ranking[i]);
                     inserted = true;
                     break;
@@ -97,7 +94,7 @@ namespace genitor2 {
             }
             // err is worse than any ranked genotype so rank it at the end
             if (!inserted) {
-                fitness->push_back(err);
+                fitness.push_back(err);
                 ranking_tmp.push_back(ranking[i]);
             }
 
@@ -108,7 +105,7 @@ namespace genitor2 {
                                          std::make_move_iterator(std::end(ranking_tmp))};
         ranking = std::move(ranking_tmp_vec);
 
-        return fitness;
+        return std::move(fitness);
     }
 
 
@@ -120,25 +117,25 @@ namespace genitor2 {
      * @param directedMutation true iff directed mutation is enabled
      * @return fit the (sorted/ranked) table of errors
      */
-    std::list<float> *Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
-        int recombs = popSize / 2;
-        std::list<float> *fit = rank();
+    std::list<float> &&Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
+        int recombs = this->popSize / 2;
+        std::list<float> fit(rank());
         auto time = std::chrono::high_resolution_clock::now();
         auto startingTime = time;
         //float previousError = population[ranking[0]]->squaredError();
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
-        float bestFitness = fit->front();
+        float bestFitness = fit.front();
         std::cout << "Initial error: " << bestFitness << std::endl;
-        int size = (int) alphabet.size() * this->size * this->size;
+        int size = (int) this->alphabet.size() * this->size * this->size;
         int binDigits = numOfWeights * binaryLength;
         bool dynamicCrossover = crossoverLength == 0;
         for (int i = 0; i < epochs; i++) {
             if (dynamicCrossover)
-                crossoverLength = Genetic::crossoverLength(fit->front());
+                crossoverLength = Genetic::crossoverLength(fit.front());
 
             torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
             int q1 = -1, q2 = -1;
-            std::vector<int> alreadyUsed;
+            bool alreadyUsed[this->popSize];
             for (int j = 0; j < recombs; j++) {
 
                 if (chooseParentStatic) {
@@ -152,38 +149,38 @@ namespace genitor2 {
 
                 std::uniform_int_distribution<> dis(1, binDigits - crossoverLength); // define the range
                 int rand = dis(*randomGen);
-                offspring[j] = crossingOver(population[ranking[q1]]->binary, population[ranking[q2]]->binary, rand,
+                offspring[j] = crossingOver(population[ranking[q1]].binary, population[ranking[q2]].binary, rand,
                                             crossoverLength); //(size - 1) * binaryLength
             }
             int k = 1;
             for (int j = popSize - 1; j > popSize - recombs; j--) {
-                population[ranking[j]]->binary = offspring[k];
+                population[ranking[j]].binary = offspring[k];
                 maxId = maxId + 1;
-                population.at(ranking.at(j))->id = maxId;
+                population.at(ranking.at(j)).id = maxId;
                 k = k + 1;
             }
 
             convertToDecimal();
             fit = rank();
-            if (fit->front() < bestFitness) {
-                bestFitness = fit->front();
+            if (fit.front() < bestFitness) {
+                bestFitness = fit.front();
             }
 
-            if (fit->front() == 0) {
+            if (fit.front() == 0) {
                 std::cout << "Early finish after " << i << " iterations!" << std::endl;
                 break;
-            } else if (fit->front() <= 5 && directedMutation) {
+            } else if (fit.front() <= 5 && directedMutation) {
                 mutateDirected(population.at(ranking.at(0)), 1);
             }
 
             auto diff = (std::chrono::high_resolution_clock::now() - time).count();
             if (diff > 20) {
                 for (int q = 0; q < 5; q++) {
-                    std::cout << population.at(ranking.at(q))->linear << std::endl;
+                    std::cout << population.at(ranking.at(q)).linear << std::endl;
                 }
 
                 std::cout << "Training is " << (i / epochs * 100) << "% complete." << std::endl;
-                std::cout << "Current best: " << fit->front() << std::endl;
+                std::cout << "Current best: " << fit.front() << std::endl;
                 std::cout << "Iteration: " << std::endl;
                 std::cout << "Elapsed time: f" << (std::chrono::high_resolution_clock::now() - startingTime).count()
                           << std::endl;
@@ -192,7 +189,7 @@ namespace genitor2 {
         }
         std::cout << "Total running time: ca. " << (std::chrono::high_resolution_clock::now() - startingTime).count()
                   << "s." << std::endl;
-        return fit;
+        return std::move(fit);
     }
 
 
@@ -225,16 +222,16 @@ namespace genitor2 {
  * @param alreadyUsed a table keeping track of the parents already selected for crossing over
  * @return two indices corresponding to the parents chosen for crossing over
  */
-    std::tuple<int, int> Genetic::chooseParents(std::vector<int> &alreadyUsed) {
+    std::tuple<int, int> Genetic::chooseParents(bool alreadyUsed[]) {
         int parent1, parent2;
 
         do {
             parent1 = randomParentIndex();
-        } while (alreadyUsed[parent1] == true);
+        } while (alreadyUsed[parent1]);
 
         do {
             parent2 = randomParentIndex();
-        } while (parent1 == parent2 || alreadyUsed[parent2] == true);
+        } while (parent1 == parent2 || alreadyUsed[parent2]);
 
         alreadyUsed[parent1] = true;
         alreadyUsed[parent2] = true;
@@ -352,29 +349,29 @@ namespace genitor2 {
      * @param replacement the offset index of the pop member which shall be replaced by directed mutation (usualy a low-ranked member - use replacement = 1 for last member, higher values for better ranked members)
      * @return the chromosome represented as 1D tensor after directed mutation
      */
-    Equations *Genetic::mutateDirected(Equations *net, int replacement) {
+    Equations &Genetic::mutateDirected(Equations &net, int replacement) {
 
-        float previousBest = net->squaredError();
+        float previousBest = net.squaredError();
         float currentBest;
         int j = 1;
 
-        Equations *target = population[popSize - replacement];
-        target->linear = copy1DTensor(net->linear);
+        Equations &target = population[popSize - replacement];
+        target.linear = copy1DTensor(net.linear);
 
         // adjust the target step by step by replacing its components with the mutated ones from net
-        for (j = 0; j < target->linear.size(1); j++) {
-            target->linear[j] = net->linear[j] + 1;
-            currentBest = target->squaredError();
+        for (j = 0; j < target.linear.size(1); j++) {
+            target.linear[j] = net.linear[j] + 1;
+            currentBest = target.squaredError();
 
             if (currentBest > previousBest) {
                 // target performs WORSE than net (bigger error) -> adjust
-                target->linear[j] = net->linear[j] - 2;
-                currentBest = target->squaredError();
+                target.linear[j] = net.linear[j] - 2;
+                currentBest = target.squaredError();
             }
 
             if (currentBest > previousBest) {
                 // target still performs WORSE than net -> undo target changes
-                target->linear[j] = target->linear[j] + 1;
+                target.linear[j] = target.linear[j] + 1;
             } else {
                 // target performs better or equal to net
                 break;
@@ -382,10 +379,10 @@ namespace genitor2 {
         }
 
         auto *array = new std::vector<int>;
-        for (int i = 1; i < target->linear.size(1); i++) {
+        for (int i = 1; i < target.linear.size(1); i++) {
             //Equations::convertIntToBinary(target->linear[i], binaryLength, array);
         }
-        target->binary = (torch::tensor(array)).toType(torch::ScalarType::Byte);
+        target.binary = (torch::tensor(array)).toType(torch::ScalarType::Byte);
 
         rank();
 
@@ -399,7 +396,7 @@ namespace genitor2 {
  * @return the population member with the least squared error
  */
 
-    Equations *Genetic::final() {
+    Equations &Genetic::final() {
         return population[ranking[0]];
     }
 

@@ -6,6 +6,7 @@
 #include <tuple>
 #include <vector>
 #include <string>
+#include <unordered_map>
 
 #include <torch/torch.h>
 
@@ -15,8 +16,8 @@
 namespace genitor2 {
     class Genetic {
     public:
-        std::vector<char> &alphabet;
-        std::vector<Equations *> population;
+        std::vector<char> alphabet;
+        std::vector<Equations> population;
         int size;
         int binaryLength;
         int numOfWeights;
@@ -28,13 +29,13 @@ namespace genitor2 {
 
         void convertToDecimal();
 
-        std::list<float> *rank();
+        std::list<float> &&rank();
 
-        std::list<float> *train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+        std::list<float> &&train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
         int crossoverLength(float best) const;
 
-        std::tuple<int, int> chooseParents(std::vector<int> &alreadyUsed);
+        std::tuple<int, int> chooseParents(bool alreadyUsed[]);
 
         int randomParentIndex();
 
@@ -46,9 +47,9 @@ namespace genitor2 {
 
         torch::Tensor mutate(torch::Tensor &tensor, int numMutations);
 
-        Equations *mutateDirected(Equations *net, int replacement);
+        Equations &mutateDirected(Equations &net, int replacement);
 
-        Equations *final();
+        Equations &final();
 
     private:
         int popSize;
