@@ -41,7 +41,7 @@ namespace genitor2 {
         numOfWeights = (int) alphabet.size() * size * size;
 
         for (int i = 0; i < popSize; i++) {
-            ranking[i] = i;
+            this->ranking[i] = i;
         }
     }
 
@@ -70,42 +70,26 @@ namespace genitor2 {
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
-    std::list<float> &&Genetic::rank() {
+    std::vector<float> Genetic::rank() {
 
-        std::list<int> ranking_tmp(1, ranking[0]);
-        std::list<float> fitness(1, population[ranking[0]].squaredError());
+        std::vector<int> ranking_tmp(this->popSize);
+        std::iota(ranking_tmp.begin(), ranking_tmp.end(), 0); // fill ranking_tmp with numbers 1,2,3,....
+        std::vector<float> fitness(this->popSize, 0.f);
 
-        for (int i = 1; i < popSize; i++) { // for all the other genotypes in the population
-            bool inserted = false;
-
-            float err = population[ranking[i]].squaredError(); // err of the currently picked genotype
-            //auto fitness_it(fitness->begin());
-            auto ranking_tmp_it(ranking_tmp.begin());
-
-            // go through the already ranked genotypes in ranking_tmp and insert the current genotype where it fits (based on its error)
-            for (auto fitness_it = fitness.begin(); fitness_it != fitness.end(); ++fitness_it) {
-                if (err < *fitness_it) {
-                    // insert err at pos fitness_it and push the element at fitness_it to pos fitness_it+1
-                    fitness.insert(fitness_it, err);
-                    ranking_tmp.insert(ranking_tmp_it, ranking[i]);
-                    inserted = true;
-                    break;
-                }
-            }
-            // err is worse than any ranked genotype so rank it at the end
-            if (!inserted) {
-                fitness.push_back(err);
-                ranking_tmp.push_back(ranking[i]);
-            }
-
-            ++ranking_tmp_it;
+        // calc fitness
+        for (int i = 0; i < this->popSize; i++)
+        {
+            fitness[i] = this->population[i].squaredError();
         }
 
-        std::vector<int> ranking_tmp_vec{std::make_move_iterator(std::begin(ranking_tmp)),
-                                         std::make_move_iterator(std::end(ranking_tmp))};
-        ranking = std::move(ranking_tmp_vec);
+        // compute ordering
+        // TODO: improve performance by only using one sort
+        std::stable_sort(fitness.begin(), fitness.end());
+        std::stable_sort(ranking_tmp.begin(), ranking_tmp.end(), [&fitness](size_t i1, size_t i2) {return fitness[i1] < fitness[i2];});
 
-        return std::move(fitness);
+        std::swap(this->ranking, ranking_tmp);
+
+        return fitness;
     }
 
 
@@ -117,9 +101,9 @@ namespace genitor2 {
      * @param directedMutation true iff directed mutation is enabled
      * @return fit the (sorted/ranked) table of errors
      */
-    std::list<float> &&Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
+    std::vector<float> &&Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
         int recombs = this->popSize / 2;
-        std::list<float> fit(rank());
+        std::vector<float> fit(this->rank());
         auto time = std::chrono::high_resolution_clock::now();
         auto startingTime = time;
         //float previousError = population[ranking[0]]->squaredError();

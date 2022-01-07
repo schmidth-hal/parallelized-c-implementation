@@ -29,9 +29,9 @@ namespace genitor2 {
 
         void convertToDecimal();
 
-        std::list<float> &&rank();
+        std::vector<float> rank();
 
-        std::list<float> &&train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+        std::vector<float> &&train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
         int crossoverLength(float best) const;
 
