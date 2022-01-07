@@ -135,7 +135,7 @@ namespace genitor2 {
 
             torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
             int q1 = -1, q2 = -1;
-            bool alreadyUsed[this->popSize];
+            std::vector<bool> alreadyUsed(popSize, false);
             for (int j = 0; j < recombs; j++) {
 
                 if (chooseParentStatic) {
@@ -222,7 +222,7 @@ namespace genitor2 {
  * @param alreadyUsed a table keeping track of the parents already selected for crossing over
  * @return two indices corresponding to the parents chosen for crossing over
  */
-    std::tuple<int, int> Genetic::chooseParents(bool alreadyUsed[]) {
+    std::tuple<int, int> Genetic::chooseParents(std::vector<bool>& alreadyUsed) {
         int parent1, parent2;
 
         do {
