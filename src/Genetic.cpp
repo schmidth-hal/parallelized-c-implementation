@@ -129,14 +129,14 @@ namespace genitor2 {
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
         float bestFitness = fit->front();
         std::cout << "Initial error: " << bestFitness << std::endl;
-        int size = (int) alphabet.size() * size * size;
+        int size = (int) alphabet.size() * this->size * this->size;
         int binDigits = numOfWeights * binaryLength;
         bool dynamicCrossover = crossoverLength == 0;
         for (int i = 0; i < epochs; i++) {
             if (dynamicCrossover)
                 crossoverLength = Genetic::crossoverLength(fit->front());
 
-            torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}).toType(torch::ScalarType::Byte);
+            torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
             int q1 = -1, q2 = -1;
             std::vector<int> alreadyUsed;
             for (int j = 0; j < recombs; j++) {
