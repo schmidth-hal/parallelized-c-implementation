@@ -29,9 +29,13 @@ namespace genitor2 {
     * @param trainingDataId Id for the training data arguments
     * @param testDataId Id for the training data output
     * */
-    Equations::Equations(int id, const Config & _config) :
-            id(id), size(_config.nnSize), alphabet(_config.alphabet), trainingData(_config.trainingData),
-            testData(_config.testData) {
+    Equations::Equations(int id, const Config & _config)
+        : id(id)
+        , size(_config.nnSize)
+        , alphabet(_config.alphabet)
+        , trainingData(_config.trainingData)
+        , convertedData(_config.convertedData)
+        , testData(_config.testData) {
 
         binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;
@@ -273,7 +277,6 @@ namespace genitor2 {
         long length = (long) word.length();
         torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
         // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
-
         states[0] = torch::zeros(this->size, torch::kLong);
         states[0][0] = semiring->one;
         for (int t = 1; t < word.length() + 1; t++) {
@@ -282,7 +285,7 @@ namespace genitor2 {
             //std::cout << states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1) << std::endl;
 
             states[t] = (semiring->tensormult(states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1),
-                                              this->weights[this->lookUpSymbolIndex(word[t - 1])])).view(this->size);
+                                              this->weights[word[t - 1]])).view(this->size);
         }
         return states[word.length()][this->size - 1].item<double>();
     }
@@ -291,11 +294,11 @@ namespace genitor2 {
     //@return the MSE for the current training data
     float Equations::squaredError() {
         double sum = 0;
-        for (int i = 0; i < this->trainingData.size(); i++) {
-            double err = (this->testData[i] - this->forward(trainingData[i]));
+        for (int i = 0; i < this->convertedData.size(); i++) {
+            double err = (this->testData[i] - this->forward(convertedData[i]));
             sum += err * err;
         }
-        return sum / this->trainingData.size();
+        return sum / this->convertedData.size();
     }
 
     //@alpha the size of the alphabet

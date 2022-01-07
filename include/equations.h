@@ -17,6 +17,7 @@ namespace genitor2 {
         int id;
         std::vector<char> alphabet;
         std::vector<std::string> trainingData;
+        std::vector<std::string> convertedData;
         std::vector<float> testData;
         torch::Tensor weights;
         torch::Tensor binary;

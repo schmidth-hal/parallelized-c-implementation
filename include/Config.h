@@ -14,6 +14,7 @@ namespace genitor2 {
         // ToDo: Run data conversion wrt alphabet on data reading stage. Store converted data
         std::vector<char> alphabet;
         std::vector<std::string> trainingData;
+        std::vector<std::string> convertedData;
         std::vector<float> testData;
         size_t popSize;
         size_t nnSize;
@@ -54,9 +55,16 @@ namespace genitor2 {
                 alphabet.push_back(std::string(data)[0]);
             }
             trainingData.reserve(json_data["trainingData"].size());
+            convertedData.reserve(json_data["trainingData"].size());
             for (const auto& data : json_data["trainingData"])
             {
                 trainingData.push_back(data);
+                std::string converted = data;
+                for (size_t i = 0; i < alphabet.size(); i++)
+                {
+                    std::replace(converted.begin(), converted.end(), alphabet[i], (char)i);
+                }
+                convertedData.push_back(std::move(converted));
             }
             testData.reserve(json_data["testData"].size());
             for (const auto& data : json_data["testData"])
