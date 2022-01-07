@@ -15,9 +15,9 @@ namespace genitor2 {
 
     public:
         int id;
-        std::vector<char> &alphabet;
-        std::vector<std::string> &trainingData;
-        std::vector<float> &testData;
+        std::vector<char> alphabet;
+        std::vector<std::string> trainingData;
+        std::vector<float> testData;
         torch::Tensor weights;
         torch::Tensor binary;
         torch::Tensor linear;
@@ -26,7 +26,7 @@ namespace genitor2 {
         int maxNum;
 
 
-        Equations(int id, int min, int max, int size, const Data &data, size_t trainingsDataId, size_t testDataId);
+        Equations(int id, int min, int max, int size, const Data &data);
 
         //doesnt return array but overwrittes data on pointer
         void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);

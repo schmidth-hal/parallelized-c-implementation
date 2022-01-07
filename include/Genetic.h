@@ -23,7 +23,7 @@ namespace genitor2 {
         int numOfWeights;
         std::vector<int> ranking;
 
-        Genetic(int popSize, int nnSize, int min, int max, const Data &data, size_t trainingDataId, size_t testDataId);
+        Genetic(int popSize, int nnSize, int min, int max, const Data &data);
 
         ~Genetic() noexcept;
 
