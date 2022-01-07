@@ -31,8 +31,7 @@ namespace genitor2 {
     * @param trainingDataId Id for the training data arguments
     * @param testDataId Id for the training data output
     * */
-    Equations::Equations(int id, int min, int max, int size, const Data &_data, size_t trainingsDataId,
-                         size_t testDataId) :
+    Equations::Equations(int id, int min, int max, int size, const Data &_data) :
             id(id), size(size), alphabet(*_data.alphabet), trainingData(*_data.trainingData),
             testData(*_data.testData) {
 

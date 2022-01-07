@@ -6,8 +6,6 @@
 #include <iostream>
 #include <chrono>
 
-#include "data.h"
-
 
 namespace genitor2 {
 
@@ -21,8 +19,7 @@ namespace genitor2 {
  * @param trainingDataId Id for the training data arguments, i.e. words to be used, as specified in Data.lua
  * @param testDataId Id for the training data output, i.e. f(w), as specified in  Data.lua
  */
-    Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, const Data &_data, size_t _trainingDataId,
-                     size_t _testDataId)
+    Genetic::Genetic(int _popSize, int _nnSize, int _min, int _max, const Data &_data)
             : popSize(_popSize), size(_nnSize), ranking(_popSize), alphabet(*_data.alphabet) {
 
         std::random_device rd; // obtain a random number from hardware
@@ -33,7 +30,7 @@ namespace genitor2 {
 
         population.reserve(popSize);
         for (int i = 0; i < popSize; i++) {
-            population.push_back(Equations(i, _min, _max, _nnSize, _data, _trainingDataId, _testDataId));
+            population.push_back(Equations(i, _min, _max, _nnSize, _data));
         }
 
         maxId = popSize;
