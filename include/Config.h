@@ -48,15 +48,17 @@ namespace genitor2 {
             max = json_data["max"];
             popSize = json_data["popSize"];
             nnSize = json_data["nnSize"];
+            alphabet.reserve(json_data["alphabet"].size());
             for (const auto& data : json_data["alphabet"])
             {
                 alphabet.push_back(std::string(data)[0]);
             }
-
+            trainingData.reserve(json_data["trainingData"].size());
             for (const auto& data : json_data["trainingData"])
             {
                 trainingData.push_back(data);
             }
+            testData.reserve(json_data["testData"].size());
             for (const auto& data : json_data["testData"])
             {
                 testData.push_back(data);
