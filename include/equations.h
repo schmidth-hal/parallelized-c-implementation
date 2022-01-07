@@ -16,9 +16,9 @@ namespace genitor2 {
     public:
         int id;
         std::vector<char> alphabet;
-        std::vector<std::string> trainingData;
-        std::vector<std::string> convertedData;
-        std::vector<float> testData;
+        //std::vector<std::string> trainingData;
+        //std::vector<std::string> convertedData;
+        //std::vector<float> testData;
         torch::Tensor weights;
         torch::Tensor binary;
         torch::Tensor linear;
@@ -47,9 +47,9 @@ namespace genitor2 {
 
         void setWeightsFromLinear();
 
-        void setSeries(const std::vector<float> &series);
+        //void setSeries(const std::vector<float> &series);
 
-        std::vector<float> getSeries();
+        //std::vector<float> getSeries();
 
         void setNumberOfStates(int stateNum);
 
@@ -59,7 +59,7 @@ namespace genitor2 {
 
         std::vector<char> getAlphabet();
 
-        void setTrainingsData(const std::vector<std::string> &set);
+        //void setTrainingsData(const std::vector<std::string> &set);
 
         double getStateValue(int i, const std::string &word);
 
@@ -67,7 +67,7 @@ namespace genitor2 {
 
         double forward(const std::string &word); //not sure
 
-        float squaredError();
+        float squaredError(const std::vector<std::string>& convertedData, const std::vector<float> testData);
 
         void printWeights(int alpha);
 

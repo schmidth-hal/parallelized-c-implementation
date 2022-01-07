@@ -14,6 +14,7 @@ int main(int argc, char* argv[])
 
     std::cout << "Reading config file..." << std::endl;
     Config config(argv[1]);
+    // ToDo: print configuration 
 
     std::cout << "Creating Genetic ..." << std::endl;
     Genetic g(config);

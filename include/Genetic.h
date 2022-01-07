@@ -16,6 +16,7 @@
 namespace genitor2 {
     class Genetic {
     public:
+        Config config;
         std::vector<char> alphabet;
         std::vector<Equations> population;
         int size;

@@ -33,10 +33,10 @@ namespace genitor2 {
         : id(id)
         , size(_config.nnSize)
         , alphabet(_config.alphabet)
-        , trainingData(_config.trainingData)
-        , convertedData(_config.convertedData)
-        , testData(_config.testData) {
-
+        //, trainingData(_config.trainingData)
+        //, convertedData(_config.convertedData)
+        //, testData(_config.testData)
+    {
         binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;
         weights = randomMatrix((int) alphabet.size(), _config.min, _config.max, size);
@@ -185,16 +185,16 @@ namespace genitor2 {
     * Set the series to the given series.
     * @param series the function to be used as the series
     * */
-    void Equations::setSeries(const std::vector<float> &series) {
-        testData = series;
-    }
+    //void Equations::setSeries(const std::vector<float> &series) {
+    //    testData = series;
+    //}
 
     /**
     * @return the series
     * */
-    std::vector<float> Equations::getSeries() {
-        return testData;
-    }
+    //std::vector<float> Equations::getSeries() {
+    //    return testData;
+    //}
 
     /**
     * Set the core size of the corresponding SNN.
@@ -222,9 +222,9 @@ namespace genitor2 {
 
     // Set the training data.
     // @param set a table containing the words to be used as input for the series to generate the training data
-    void Equations::setTrainingsData(const std::vector<std::string> &set) {
-        trainingData = set;
-    }
+    //void Equations::setTrainingsData(const std::vector<std::string> &set) {
+    //    trainingData = set;
+    //}
 
     // Compute the value of state neuron i after processing a word.
     // @param i the neuron corresponding to state i
@@ -292,13 +292,13 @@ namespace genitor2 {
 
     // Compute the mean squared error of the net for the entire training data.
     //@return the MSE for the current training data
-    float Equations::squaredError() {
+    float Equations::squaredError(const std::vector<std::string>& convertedData, const std::vector<float> testData) {
         double sum = 0;
-        for (int i = 0; i < this->convertedData.size(); i++) {
-            double err = (this->testData[i] - this->forward(convertedData[i]));
+        for (int i = 0; i < convertedData.size(); i++) {
+            double err = (testData[i] - forward(convertedData[i]));
             sum += err * err;
         }
-        return sum / this->convertedData.size();
+        return sum / convertedData.size();
     }
 
     //@alpha the size of the alphabet

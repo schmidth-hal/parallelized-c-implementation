@@ -74,6 +74,8 @@ namespace genitor2 {
         }
 
         Config(Config &&other) = default;
+
+        Config(const Config& other) = default;
     };
 
 }

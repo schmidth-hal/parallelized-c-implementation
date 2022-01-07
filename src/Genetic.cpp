@@ -11,16 +11,15 @@ namespace genitor2 {
     int maxId = 0; // global Variable
 
 /** Constructor
- * @param popSize the size of the population
- * @param nnSize the size of the semiring neural network
- * @param min initial values for the int weights are drawn randomly from [min, max]
- * @param max initial values for the int weights are drawn randomly from [min, max]
- * @param trainingDataId Id for the training data arguments, i.e. words to be used, as specified in Data.lua
- * @param testDataId Id for the training data output, i.e. f(w), as specified in  Data.lua
+ * @param _config the configuration parameters as Config structure
  */
-    Genetic::Genetic(const Config &_config)
-            : popSize(_config.popSize), size(_config.nnSize), ranking(_config.popSize), alphabet(_config.alphabet) {
-
+    Genetic::Genetic(const Config& _config)
+        : popSize(_config.popSize)
+        , size(_config.nnSize)
+        , ranking(_config.popSize)
+        , alphabet(_config.alphabet)
+        , config(_config)
+    {
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
         randomGen = new std::mt19937(seed); // seed the generator
@@ -29,11 +28,11 @@ namespace genitor2 {
 
         population.reserve(popSize);
         for (int i = 0; i < popSize; i++) {
-            population.push_back(Equations(i, _config));
+            population.push_back(Equations(i, config));
         }
 
         maxId = popSize;
-        binaryLength = std::floor(std::log2(_config.max) + 1);
+        binaryLength = std::floor(std::log2(config.max) + 1);
         numOfWeights = (int) alphabet.size() * size * size;
 
         for (int i = 0; i < popSize; i++) {
@@ -75,7 +74,7 @@ namespace genitor2 {
         // calc fitness
         for (int i = 0; i < this->popSize; i++)
         {
-            fitness[i] = this->population[i].squaredError();
+            fitness[i] = this->population[i].squaredError(config.convertedData, config.testData);
         }
 
         // compute ordering
@@ -331,7 +330,7 @@ namespace genitor2 {
      */
     Equations &Genetic::mutateDirected(Equations &net, int replacement) {
 
-        float previousBest = net.squaredError();
+        float previousBest = net.squaredError(config.convertedData, config.testData);
         float currentBest;
         int j = 1;
 
@@ -341,12 +340,12 @@ namespace genitor2 {
         // adjust the target step by step by replacing its components with the mutated ones from net
         for (j = 0; j < target.linear.size(1); j++) {
             target.linear[j] = net.linear[j] + 1;
-            currentBest = target.squaredError();
+            currentBest = target.squaredError(config.convertedData, config.testData);
 
             if (currentBest > previousBest) {
                 // target performs WORSE than net (bigger error) -> adjust
                 target.linear[j] = net.linear[j] - 2;
-                currentBest = target.squaredError();
+                currentBest = target.squaredError(config.convertedData, config.testData);
             }
 
             if (currentBest > previousBest) {
