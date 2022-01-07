@@ -6,19 +6,17 @@ project (GenitorII)
 set( GENITOR2_SRC
     src/main.cpp
     src/Genetic.cpp
-	src/equations.cpp
-	src/Semiring.cpp
-	src/forward.cpp
-	src/data.cpp
-		)
+    src/equations.cpp
+    src/Semiring.cpp
+    src/data.cpp
+    )
 
 set( GENITOR2_HEADERS
      include/Genetic.h
-	 include/equations.h
-	 include/Semiring.h
-	 include/forward.h
+     include/equations.h
+     include/Semiring.h
      include/data.h
-	 )
+    )
 
 add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )
 target_include_directories(GenitorII PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
