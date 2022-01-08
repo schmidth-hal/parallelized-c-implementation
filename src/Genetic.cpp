@@ -59,7 +59,7 @@ namespace genitor2 {
     }
 
 
-    /**
+    /** //TODO: move return
      * Rank the individuals by computing the error and corresponding permutation table.
      * The squared error is used to determine fitness, i.e. we rank by "smallest" error
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
@@ -72,15 +72,16 @@ namespace genitor2 {
         std::vector<float> fitness(this->popSize, 0.f);
 
         // calc fitness
-        for (int i = 0; i < this->popSize; i++)
-        {
+        for (int i = 0; i < this->popSize; i++) {
             fitness[i] = this->population[i].squaredError(config.convertedData, config.testData);
         }
 
         // compute ordering
+        // TODO: second sort does nothing atm
         // TODO: improve performance by only using one sort
         std::stable_sort(fitness.begin(), fitness.end());
-        std::stable_sort(ranking_tmp.begin(), ranking_tmp.end(), [&fitness](size_t i1, size_t i2) {return fitness[i1] < fitness[i2];});
+        std::stable_sort(ranking_tmp.begin(), ranking_tmp.end(),
+                         [&fitness](size_t i1, size_t i2) { return fitness[i1] < fitness[i2]; });
 
         std::swap(this->ranking, ranking_tmp);
 
@@ -96,7 +97,8 @@ namespace genitor2 {
      * @param directedMutation true iff directed mutation is enabled
      * @return fit the (sorted/ranked) table of errors
      */
-    std::vector<float> &&Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
+    std::vector<float> &&
+    Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
         int recombs = this->popSize / 2;
         std::vector<float> fit(this->rank());
         auto time = std::chrono::high_resolution_clock::now();
@@ -105,6 +107,7 @@ namespace genitor2 {
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
         float bestFitness = fit.front();
         std::cout << "Initial error: " << bestFitness << std::endl;
+
         int size = (int) this->alphabet.size() * this->size * this->size;
         int binDigits = this->numOfWeights * this->binaryLength;
         bool dynamicCrossover = (crossoverLength == 0);
@@ -129,7 +132,7 @@ namespace genitor2 {
                 std::uniform_int_distribution<> dis(0, binDigits - crossoverLength); // define the range
                 int rand = dis(*this->randomGen);
                 offspring[j] = crossingOver(population[ranking[q1]].binary, population[ranking[q2]].binary, rand,
-                                            crossoverLength); //(size - 1) * binaryLength
+                                            crossoverLength);
             }
             int k = 1;
             for (int j = popSize - 1; j > popSize - recombs; j--) {
@@ -201,7 +204,7 @@ namespace genitor2 {
  * @param alreadyUsed a table keeping track of the parents already selected for crossing over
  * @return two indices corresponding to the parents chosen for crossing over
  */
-    std::tuple<int, int> Genetic::chooseParents(std::vector<bool>& alreadyUsed) {
+    std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) {
         int parent1, parent2;
 
         do {
@@ -218,7 +221,7 @@ namespace genitor2 {
     }
 
 
-/**
+/** //TODO: this calc doesnt make sense at all for small popSize -> can return a value > popSize
  * Randomly choose an index with a bias towards fitter parents
  * @return the index chosen
  */
@@ -237,11 +240,11 @@ namespace genitor2 {
         } else if (45 < rand && rand <= 60) {
             pIndex = rand % 8 + 8;
         } else {
-            std::uniform_int_distribution<> distr2(16, popSize);
+            std::uniform_int_distribution<> distr2(16, this->popSize);
             pIndex = dis(*randomGen);
         }
 
-        return pIndex - 1; // bc of lua to c conversion
+        return (pIndex - 1) % this->popSize; // bc of lua to c conversion // mod popoSize is just a temp fix
     }
 
 
@@ -263,25 +266,27 @@ namespace genitor2 {
      * @param parent2 the second parent
      * @param pos >= 1 the position, i.e. weight
      * @param length length of the crossover
-     * @return offspring (copy of) one of the parents (chosen randomly) *after* the recombination occurred
+     * @return offspring (copy of) one of the parents (chosen randomly)
      */
     torch::Tensor Genetic::crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length) {
-        torch::Tensor p1 = copy1DTensor(parent1);
-        torch::Tensor p2 = copy1DTensor(parent2);
-        for (int i = pos; i < pos + length; i++) {
-            auto tmp = p1[i];
-            p1[i] = p2[i];
-            p2[i] = tmp;
-        }
-
-        torch::Tensor offspring = p1;
         std::uniform_int_distribution<> dis(1, 2); // define the range
         int rand = dis(*randomGen);
-        if (rand == 1) {
-            offspring = p2;
+        torch::Tensor offspring;
+
+        if (rand == 1) { // choose parent 1 as base and insert parts of parent 2
+            offspring = copy1DTensor(parent1);
+            for (int i = pos; i < pos + length; i++) {
+                offspring[i] = parent2[i];
+            }
+        } else { // choose parent 2 as base and insert parts of parent 1
+            offspring = copy1DTensor(parent2);
+            for (int i = pos; i < pos + length; i++) {
+                offspring[i] = parent1[i];
+            }
         }
+
         int distance = hammingDistance(parent1, parent2);
-        mutate(offspring, (int) (offspring.size(1) - distance) / 4);
+        mutate(offspring, (int) (offspring.size(0) - distance) / 4);
         return offspring;
     }
 
@@ -294,7 +299,7 @@ namespace genitor2 {
      */
     int Genetic::hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2) {
         int dist = 0;
-        for (int i = 0; i < tensor1.size(1); i++) {
+        for (int i = 0; i < tensor1.size(0); i++) {
             if (tensor1[i].item<uint8_t>() != tensor2[i].item<uint8_t>())
                 dist = dist + 1;
         }
@@ -310,13 +315,9 @@ namespace genitor2 {
      */
     torch::Tensor Genetic::mutate(torch::Tensor &tensor, int numMutations) {
         for (int k = 0; k < numMutations; k++) {
-            std::uniform_int_distribution<> dis(1, tensor.size(1)); // define the range
+            std::uniform_int_distribution<> dis(0, (int) (tensor.size(0) - 1)); // define the range
             int j = dis(*randomGen);
-            if (tensor[j].item<uint8_t>() == 0)
-                tensor[j] = 1;
-            else
-                tensor[j] = 0;
-
+            tensor[j] = tensor[j].item<uint8_t>() == 0 ? 1 : 0;
         }
         return tensor;
     }
@@ -332,13 +333,12 @@ namespace genitor2 {
 
         float previousBest = net.squaredError(config.convertedData, config.testData);
         float currentBest;
-        int j = 1;
 
         Equations &target = population[popSize - replacement];
         target.linear = copy1DTensor(net.linear);
 
         // adjust the target step by step by replacing its components with the mutated ones from net
-        for (j = 0; j < target.linear.size(1); j++) {
+        for (int j = 0; j < target.linear.size(1); j++) {
             target.linear[j] = net.linear[j] + 1;
             currentBest = target.squaredError(config.convertedData, config.testData);
 
@@ -357,11 +357,12 @@ namespace genitor2 {
             }
         }
 
-        auto *array = new std::vector<int>;
-        for (int i = 1; i < target.linear.size(1); i++) {
-            //Equations::convertIntToBinary(target->linear[i], binaryLength, array);
+        std::vector<int> array(target.linear.size(0));
+        auto target_linear_a = target.linear.accessor<int64_t, 1>();
+        for (int i = 0; i < target.linear.size(0); i++) {
+            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, array);
         }
-        target.binary = (torch::tensor(array)).toType(torch::ScalarType::Byte);
+        target.binary = torch::tensor(array, torch::kByte);
 
         rank();
 

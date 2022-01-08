@@ -36,7 +36,7 @@ namespace genitor2 {
 
         int crossoverLength(float best) const;
 
-        std::tuple<int, int> chooseParents(std::vector<bool>& alreadyUsed);
+        std::tuple<int, int> chooseParents(std::vector<bool> &alreadyUsed);
 
         int randomParentIndex();
 

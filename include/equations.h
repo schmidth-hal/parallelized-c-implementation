@@ -26,10 +26,10 @@ namespace genitor2 {
         int binaryLength;
         int maxNum;
 
-        Equations(int id, const Config& config);
+        Equations(int id, const Config &config);
 
         //doesnt return array but overwrittes data on pointer
-        void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);
+        static void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);
 
         void convertToDecimal();
 
@@ -67,7 +67,7 @@ namespace genitor2 {
 
         double forward(const std::string &word); //not sure
 
-        float squaredError(const std::vector<std::string>& convertedData, const std::vector<float> testData);
+        float squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData);
 
         void printWeights(int alpha);
 

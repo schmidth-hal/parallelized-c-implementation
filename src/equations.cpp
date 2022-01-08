@@ -29,7 +29,7 @@ namespace genitor2 {
     * @param trainingDataId Id for the training data arguments
     * @param testDataId Id for the training data output
     * */
-    Equations::Equations(int id, const Config & _config)
+    Equations::Equations(int id, const Config &_config)
         : id(id)
         , size(_config.nnSize)
         , alphabet(_config.alphabet)
@@ -64,24 +64,10 @@ namespace genitor2 {
     * @return the array containing the binary representation of the given unsigned integer
     * */
     void Equations::convertIntToBinary(unsigned int num, int bits, std::vector<int> &array) {
-        int pos = 0;
-        if (!array.empty()) {
-            pos = (int) array.size();
-            for (int i = pos; num > 0; i++) {
-                array.insert(array.begin() + pos, num % 2);
-                num = num / 2;
-            }
-            while ((array.size() % bits) != 0) {
-                array.insert(array.begin() + pos, 0);
-            }
-        } else {
-            for (int i = 0; num > 0; i++) {
-                array.insert(array.begin(), num % 2);
-                num = num / 2;
-            }
-            while ((array.size() % bits) != 0) {
-                array.insert(array.begin(), 0);
-            }
+        array.reserve(array.size() + bits); // resize array to fit a new bit representation
+        for (int i = 0; i < bits; i++) {
+            array.push_back(num % 2);
+            num = num / 2;
         }
     }
 
@@ -90,13 +76,13 @@ namespace genitor2 {
     * */
     void Equations::convertToDecimal() {
         std::vector<int> temp;
-        auto binaryAccessor = binary.accessor<int, 1>();
+        auto binaryAccessor = this->binary.accessor<int, 1>();
         int result = 0;
-        int l = binary.size(1) / 4;
+        int l = this->binary.size(1) / 4;
         int k = 0;
         while (l != 0) {
             result = 0;
-            int tet = (binary.size(1) - 1) - 4 * k;
+            int tet = (this->binary.size(1) - 1) - 4 * k;
             int j = 0;
             for (int i = tet; i > tet - 4; i--) {
                 result += binaryAccessor[i] * (pow(2, j));
@@ -292,7 +278,7 @@ namespace genitor2 {
 
     // Compute the mean squared error of the net for the entire training data.
     //@return the MSE for the current training data
-    float Equations::squaredError(const std::vector<std::string>& convertedData, const std::vector<float> testData) {
+    float Equations::squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData) {
         double sum = 0;
         for (int i = 0; i < convertedData.size(); i++) {
             double err = (testData[i] - forward(convertedData[i]));
