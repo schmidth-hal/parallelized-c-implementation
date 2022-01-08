@@ -76,13 +76,13 @@ namespace genitor2 {
     * */
     void Equations::convertToDecimal() {
         std::vector<int> temp;
-        auto binaryAccessor = this->binary.accessor<int, 1>();
+        auto binaryAccessor = this->binary.accessor<uint8_t , 1>();
         int result = 0;
-        int l = this->binary.size(1) / 4;
+        int l = this->binary.size(0) / 4;
         int k = 0;
         while (l != 0) {
             result = 0;
-            int tet = (this->binary.size(1) - 1) - 4 * k;
+            int tet = (binary.size(0) - 1) - 4 * k;
             int j = 0;
             for (int i = tet; i > tet - 4; i--) {
                 result += binaryAccessor[i] * (pow(2, j));
@@ -100,7 +100,7 @@ namespace genitor2 {
     * @param s the semiring to be used
     * */
     void Equations::setSemiring(Semiring s) {
-
+        *semiring = s;
     }
 
     /**
