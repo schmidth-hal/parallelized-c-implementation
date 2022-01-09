@@ -29,7 +29,7 @@ namespace genitor2 {
         Equations(int id, const Config &config);
 
         //doesnt return array but overwrittes data on pointer
-        static void convertIntToBinary(unsigned int num, int bits, std::vector<int> &array);
+        static void convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array);
 
         void convertToDecimal();
 

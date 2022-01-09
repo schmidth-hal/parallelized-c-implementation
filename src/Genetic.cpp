@@ -357,10 +357,10 @@ namespace genitor2 {
             }
         }
 
-        std::vector<int> array(target.linear.size(0));
+        std::vector<int> array((target.linear.size(0) * this->binaryLength), 0);
         auto target_linear_a = target.linear.accessor<int64_t, 1>();
         for (int i = 0; i < target.linear.size(0); i++) {
-            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, array);
+            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), array);
         }
         target.binary = torch::tensor(array, torch::kByte);
 

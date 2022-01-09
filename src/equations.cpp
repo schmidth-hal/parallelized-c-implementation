@@ -41,13 +41,13 @@ namespace genitor2 {
         maxNum = (int) pow(2, binaryLength) - 1;
         weights = randomMatrix((int) alphabet.size(), _config.min, _config.max, size);
         linear = torch::empty((int) alphabet.size() * size * size, torch::kLong);
-        std::vector<int> tempBinary;
         int m = 0;
         auto weights_a = weights.accessor<int64_t, 3>();
+        std::vector<int> tempBinary((alphabet.size() * size * size * binaryLength), 0);
         for (int j = 0; j < alphabet.size(); j++) {
             for (int k = 0; k < size; k++) {
                 for (int l = 0; l < size; l++) {
-                    convertIntToBinary(weights_a[j][k][l], binaryLength, tempBinary);
+                    convertIntToBinary(weights_a[j][k][l], binaryLength, (m * binaryLength), tempBinary);
                     linear[m] = weights_a[j][k][l];
                     m++;
                 }
@@ -60,13 +60,13 @@ namespace genitor2 {
     * Converts an unsigned integer to binary representation (leftmost position is most significant bit).
     * @param int the (unsigned) integer to be converted.
     * @param bits the number of bits used to represent the integer in binary. Must be high enough to properly store the entire number
+    * @param pos pos in the vector where the binary representation will be inserted
     * @param array the binary representation will be stored in this vector
     * @return the array containing the binary representation of the given unsigned integer
     * */
-    void Equations::convertIntToBinary(unsigned int num, int bits, std::vector<int> &array) {
-        array.reserve(array.size() + bits); // resize array to fit a new bit representation
-        for (int i = 0; i < bits; i++) {
-            array.push_back(num % 2);
+    void Equations::convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array) {
+        for (int i = 0; (num != 0) && (i < bits); i++) {
+            array[pos + i] = num % 2;
             num = num / 2;
         }
     }
@@ -76,7 +76,7 @@ namespace genitor2 {
     * */
     void Equations::convertToDecimal() {
         std::vector<int> temp;
-        auto binaryAccessor = this->binary.accessor<uint8_t , 1>();
+        auto binaryAccessor = this->binary.accessor<uint8_t, 1>();
         int result = 0;
         int l = this->binary.size(0) / 4;
         int k = 0;
