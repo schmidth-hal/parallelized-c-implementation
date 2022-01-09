@@ -174,6 +174,8 @@ namespace genitor2 {
         }
         std::cout << "Total running time: ca. " << std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::steady_clock::now() - startingTime).count() << "s." << std::endl;
+        std::cout << "Average epoch time: ca. " << std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - startingTime).count() / epochs << "s." << std::endl;
         return std::move(fit);
     }
 
