@@ -20,7 +20,7 @@ int main(int argc, char* argv[])
     Genetic g(config);
 
     std::cout << "Training ..." << std::endl;
-    g.train(1000, 2, false, false);
+    g.train(1, 2, false, false);
 
     std::cout << "Resolving ..." << std::endl;
     auto e = g.final();

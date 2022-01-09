@@ -101,7 +101,7 @@ namespace genitor2 {
     Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
         int recombs = this->popSize / 2;
         std::vector<float> fit(this->rank());
-        auto time = std::chrono::high_resolution_clock::now();
+        auto time = std::chrono::steady_clock::now();
         auto startingTime = time;
         //float previousError = population[ranking[0]]->squaredError();
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
@@ -152,25 +152,28 @@ namespace genitor2 {
                 std::cout << "Early finish after " << i << " iterations!" << std::endl;
                 break;
             } else if (fit.front() <= 5 && directedMutation) {
-                mutateDirected(population.at(ranking.at(0)), 1);
+                mutateDirected(population[ranking[0]], 1);
             }
 
-            auto diff = (std::chrono::high_resolution_clock::now() - time).count();
+            auto diff = std::chrono::duration_cast<std::chrono::seconds>(
+                    std::chrono::steady_clock::now() - time).count();
             if (diff > 20) {
+                std::cout << "Top 5 best equations: " << std::endl;
                 for (int q = 0; q < 5; q++) {
-                    std::cout << population.at(ranking.at(q)).linear << std::endl;
+                    print(population[ranking[q]].linear);
                 }
 
-                std::cout << "Training is " << (i / epochs * 100) << "% complete." << std::endl;
+                std::cout << "Training is " << ((float) (i + 1) / (float) epochs * 100) << "% complete." << std::endl;
                 std::cout << "Current best: " << fit.front() << std::endl;
-                std::cout << "Iteration: " << std::endl;
-                std::cout << "Elapsed time: f" << (std::chrono::high_resolution_clock::now() - startingTime).count()
+                std::cout << "Iteration: " << i << std::endl;
+                std::cout << "Elapsed time: " << std::chrono::duration_cast<std::chrono::seconds>(
+                        std::chrono::steady_clock::now() - startingTime).count() << "s"
                           << std::endl;
-                time = std::chrono::high_resolution_clock::now();
+                time = std::chrono::steady_clock::now();
             }
         }
-        std::cout << "Total running time: ca. " << (std::chrono::high_resolution_clock::now() - startingTime).count()
-                  << "s." << std::endl;
+        std::cout << "Total running time: ca. " << std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::steady_clock::now() - startingTime).count() << "s." << std::endl;
         return std::move(fit);
     }
 
@@ -253,7 +256,7 @@ namespace genitor2 {
      * @param colTenspr the column tensor to be printed
      */
     void Genetic::print(torch::Tensor &colTensor) const {
-        std::cout << colTensor.t() << std::endl;
+        std::cout << colTensor.view({1, -1}) << std::endl;
     }
 
 
@@ -370,12 +373,11 @@ namespace genitor2 {
     }
 
 
-/**
- * Returns the best-ranking individual
- * After training is successfully completed, this is the final NN
- * @return the population member with the least squared error
- */
-
+    /**
+    * Returns the best-ranking individual
+    * After training is successfully completed, this is the final NN
+    * @return the population member with the least squared error
+    */
     Equations &Genetic::final() {
         return population[ranking[0]];
     }
