@@ -75,24 +75,41 @@ namespace genitor2 {
     * Converts the binary chromosome (stored in binary) to decimal representation
     * */
     void Equations::convertToDecimal() {
-        std::vector<int> temp;
+        std::vector<int> temp(this->binary.size(0) / this->binaryLength);
         auto binaryAccessor = this->binary.accessor<uint8_t, 1>();
-        int result = 0;
-        int l = this->binary.size(0) / 4;
-        int k = 0;
-        while (l != 0) {
-            result = 0;
-            int tet = (binary.size(0) - 1) - 4 * k;
-            int j = 0;
-            for (int i = tet; i > tet - 4; i--) {
-                result += binaryAccessor[i] * (pow(2, j));
-                j++;
+
+        int i = 0, j = 0, k = 0;
+        int binaryPos = 0;
+
+        for (int m = 0; m < temp.size(); m++) {
+            int num = 0;
+            int exp = this->binaryLength - 1;
+            for (int n = 0; n < this->binaryLength; n++) { // go through one number in binary representation
+
+                if (exp > 0) num += binaryAccessor[binaryPos] * (pow(2, exp)); // binaryLength > 1
+                else num += binaryAccessor[binaryPos]; // binaryLength = 1
+
+                --exp;
+                ++binaryPos;
             }
-            temp.insert(temp.begin(), result);
-            l--;
-            k++;
+
+            temp[m] = num;
+            this->weights[i][j][k] = num;
+
+            ++k;
+            if (k >= this->size) {
+                k = 0;
+                ++j;
+                if (j >= this->size) {
+                    j = 0;
+                    if (i < this->alphabet.size() - 1) {
+                        ++i;
+                    }
+                }
+            }
         }
-        binary = torch::tensor(temp, torch::kInt);
+
+        this->linear = torch::tensor(temp, torch::kInt);
     }
 
     /**
