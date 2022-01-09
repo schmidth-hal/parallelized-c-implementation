@@ -224,30 +224,15 @@ namespace genitor2 {
     }
 
 
-/** //TODO: this calc doesnt make sense at all for small popSize -> can return a value > popSize
+/**
  * Randomly choose an index with a bias towards fitter parents
  * @return the index chosen
  */
     int Genetic::randomParentIndex() {
         // seed the generator
-        std::uniform_int_distribution<> dis(1, 100); // define the range
+        std::gamma_distribution<> dis(0.6, 25);
         int rand = dis(*randomGen);
-        int pIndex;
-
-        if (1 <= rand && rand <= 15) {
-            pIndex = 1;
-        } else if (15 < rand && rand <= 30) {
-            pIndex = rand % 2 + 2;
-        } else if (30 < rand && rand <= 45) {
-            pIndex = rand % 4 + 4;
-        } else if (45 < rand && rand <= 60) {
-            pIndex = rand % 8 + 8;
-        } else {
-            std::uniform_int_distribution<> distr2(16, this->popSize);
-            pIndex = dis(*randomGen);
-        }
-
-        return (pIndex - 1) % this->popSize; // bc of lua to c conversion // mod popoSize is just a temp fix
+        return rand % this->popSize;
     }
 
 
