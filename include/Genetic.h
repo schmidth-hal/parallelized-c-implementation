@@ -14,11 +14,27 @@
 #include "Config.h"
 
 namespace genitor2 {
+    
+
     class Genetic {
     public:
+        struct Individual {
+            Equations nn;
+            float fitness;
+            Individual(const Equations& _nn, float _fitness)
+                : nn(_nn)
+                , fitness(_fitness)
+            {};
+
+            void updateFitness(const std::vector<std::string>& convertedData, const std::vector<float>& testData)
+            {
+                fitness = nn.squaredError(convertedData, testData);
+            };
+        };
+
         Config config;
         std::vector<char> alphabet;
-        std::vector<Equations> population;
+        std::vector <Individual> population;
         int size;
         int binaryLength;
         int numOfWeights;
@@ -30,9 +46,9 @@ namespace genitor2 {
 
         void convertToDecimal();
 
-        std::vector<float> rank();
+        void rank();
 
-        std::vector<float> &&train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+        void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
         int crossoverLength(float best) const;
 
@@ -50,7 +66,7 @@ namespace genitor2 {
 
         Equations &mutateDirected(Equations &net, int replacement);
 
-        Equations &final();
+        Individual final();
 
     private:
         int popSize;
