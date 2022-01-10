@@ -323,14 +323,7 @@ namespace genitor2 {
                 break;
             }
         }
-
-        std::vector<int> arr((target->nn.linear.size(0) * this->binaryLength), 0);
-        auto target_linear_a = target->nn.linear.accessor<int64_t, 1>();
-        for (int i = 0; i < target->nn.linear.size(0); i++) {
-            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), arr);
-        }
-        target->nn.binary = torch::tensor(arr, torch::kByte);
-
+        target->nn.convertToBinary();
         rank();
     }
 
