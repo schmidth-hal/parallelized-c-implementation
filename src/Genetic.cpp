@@ -189,7 +189,7 @@ namespace genitor2 {
  * @param alreadyUsed a table keeping track of the parents already selected for crossing over
  * @return two indices corresponding to the parents chosen for crossing over
  */
-    std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) {
+    std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) const {
         int parent1, parent2;
 
         do {
@@ -210,7 +210,7 @@ namespace genitor2 {
  * Randomly choose an index with a bias towards fitter parents
  * @return the index chosen
  */
-    int Genetic::randomParentIndex() {
+    int Genetic::randomParentIndex() const{
         // seed the generator
         std::gamma_distribution<> dis(0.6, 25);
         int rand = dis(*randomGen);
@@ -222,7 +222,7 @@ namespace genitor2 {
      * Print a column tensor in readable format
      * @param colTenspr the column tensor to be printed
      */
-    void Genetic::print(torch::Tensor &colTensor) const {
+    void Genetic::print(const torch::Tensor &colTensor) {
         std::cout << colTensor.view({1, -1}) << std::endl;
     }
 
@@ -238,7 +238,7 @@ namespace genitor2 {
      * @param length length of the crossover
      * @return offspring (copy of) one of the parents (chosen randomly)
      */
-    torch::Tensor Genetic::crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length) {
+    torch::Tensor Genetic::crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const {
         std::uniform_int_distribution<> dis(1, 2); // define the range
         int rand = dis(*randomGen);
         torch::Tensor offspring;
@@ -267,7 +267,7 @@ namespace genitor2 {
      * @param2 tensor2 the 2nd tensor
      * @return the Hamming distance between the input tensors
      */
-    int Genetic::hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2) {
+    int Genetic::hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2) {
         int dist = 0;
         for (int i = 0; i < tensor1.size(0); i++) {
             if (tensor1[i].item<uint8_t>() != tensor2[i].item<uint8_t>())
@@ -283,7 +283,7 @@ namespace genitor2 {
      * @param numMutations the number of mutations, i.e. bits to be flipped
      * @return the tensor after mutation with some bits flipped
      */
-    torch::Tensor Genetic::mutate(torch::Tensor &tensor, int numMutations) {
+    torch::Tensor Genetic::mutate(const torch::Tensor &tensor, int numMutations) const {
         for (int k = 0; k < numMutations; k++) {
             std::uniform_int_distribution<> dis(0, (int) (tensor.size(0) - 1)); // define the range
             int j = dis(*randomGen);
@@ -342,7 +342,7 @@ namespace genitor2 {
     * After training is successfully completed, this is the final NN
     * @return the population member with the least squared error
     */
-    Genetic::Individual Genetic::final() {
+    Genetic::Individual Genetic::final() const {
         return population[ranking[0]];
     }
 

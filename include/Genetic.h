@@ -53,21 +53,21 @@ namespace genitor2 {
 
         int crossoverLength(float best) const;
 
-        std::tuple<int, int> chooseParents(std::vector<bool> &alreadyUsed);
+        std::tuple<int, int> chooseParents(std::vector<bool> &alreadyUsed) const;
 
-        int randomParentIndex();
+        int randomParentIndex() const;
 
-        void print(torch::Tensor &colTensor) const;
+        static void print(const torch::Tensor &colTensor);
 
-        torch::Tensor crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length);
+        torch::Tensor crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const;
 
-        int hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2);
+        static int hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2);
 
-        torch::Tensor mutate(torch::Tensor &tensor, int numMutations);
+        torch::Tensor mutate(const torch::Tensor &tensor, int numMutations) const;
 
         void mutateDirected(const Individual &net, int replacement);
 
-        Individual final();
+        Individual final() const;
 
     private:
         int popSize;
