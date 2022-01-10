@@ -252,8 +252,6 @@ namespace genitor2 {
                     stateVal = semiring->add(stateVal, semiring->mult(
                             this->weights[this->lookUpSymbolIndex(suffix)][j][i].item<double>(),
                             this->getStateValue(j, stem)));
-                    stateVal = stateVal + this->weights[this->lookUpSymbolIndex(
-                            suffix)].item<double>();// * this->getStateMatrix(j);
                 }
             }
         }

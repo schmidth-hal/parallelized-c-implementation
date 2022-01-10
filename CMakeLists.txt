@@ -17,7 +17,7 @@ set( GENITOR2_HEADERS
      include/Config.h
      include/nlohmann/json.hpp
     )
-
+cmake_policy(SET CMP0054 NEW)
 add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )
 target_include_directories(GenitorII PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if (MSVC)
