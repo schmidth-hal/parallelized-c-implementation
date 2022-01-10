@@ -33,23 +33,13 @@ namespace genitor2 {
             };
         };
 
-        Config config;
-        std::vector<char> alphabet;
-        std::vector <Individual> population;
-        int size;
-        int binaryLength;
-        int numOfWeights;
-        std::vector<int> ranking;
-
         Genetic(const Config &config);
 
         ~Genetic() noexcept;
 
-        void convertToDecimal();
-
-        void rank();
-
         void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+
+        Individual final() const;
 
         int crossoverLength(float best) const;
 
@@ -65,11 +55,22 @@ namespace genitor2 {
 
         torch::Tensor mutate(const torch::Tensor &tensor, int numMutations) const;
 
+
+    protected:
         void mutateDirected(const Individual &net, int replacement);
 
-        Individual final() const;
+        void convertToDecimal();
 
-    private:
+        void rank();
+
+    protected:
+        Config config;
+        std::vector<char> alphabet;
+        std::vector <Individual> population;
+        int size;
+        int binaryLength;
+        int numOfWeights;
+        std::vector<int> ranking;
         int popSize;
         int idNextIndividual;
         std::mt19937 *randomGen;
