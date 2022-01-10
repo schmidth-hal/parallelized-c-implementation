@@ -30,7 +30,7 @@ namespace genitor2 {
             this->ranking[i] = i;
         }
         idNextIndividual = population.size();
-        rank();
+        rank(true);
 
         binaryLength = std::floor(std::log2(config.max) + 1);
         numOfWeights = (int) alphabet.size() * size * size;
@@ -61,10 +61,13 @@ namespace genitor2 {
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
-    void Genetic::rank() {
-        // update fitness
-        for (int i = 0; i < this->popSize; i++) {
-            this->population[i].updateFitness(config.convertedData, config.testData);
+    void Genetic::rank(bool updateFitness) {
+        if (updateFitness)
+        {
+            // ToDo: Possible parallelization point
+            for (int i = 0; i < this->popSize; i++) {
+                this->population[i].updateFitness(config.convertedData, config.testData);
+            }
         }
 
         // compute ordering min to max
@@ -125,7 +128,7 @@ namespace genitor2 {
             }
 
             convertToDecimal();
-            rank(); // update ranking
+            rank(true); // update ranking
             if (population.front().fitness < bestFitness) {
                 bestFitness = population.front().fitness;
             }
@@ -134,7 +137,7 @@ namespace genitor2 {
                 std::cout << "Early finish after " << i << " iterations!" << std::endl;
                 break;
             } else if (population.front().fitness <= 5 && directedMutation) {
-                mutateDirected(population[ranking[0]].nn, 1);
+                mutateDirected(population[ranking[0]], 1);
             }
 
             auto diff = std::chrono::duration_cast<std::chrono::seconds>(
@@ -300,44 +303,41 @@ namespace genitor2 {
      * @param replacement the offset index of the pop member which shall be replaced by directed mutation (usualy a low-ranked member - use replacement = 1 for last member, higher values for better ranked members)
      * @return the chromosome represented as 1D tensor after directed mutation
      */
-    Equations &Genetic::mutateDirected(Equations &net, int replacement) {
-
-        float previousBest = net.squaredError(config.convertedData, config.testData);
-        float currentBest;
-
-        Equations &target = population[popSize - replacement].nn;
-        target.linear = copy1DTensor(net.linear);
+    void Genetic::mutateDirected(const Individual& net, int replacement) {
+        float previousBest = net.fitness;
+        Individual* target = &population[popSize - replacement];
+        target->nn.linear = copy1DTensor(net.nn.linear);
+        float targetFitness = target->fitness;
 
         // adjust the target step by step by replacing its components with the mutated ones from net
-        for (int j = 0; j < target.linear.size(1); j++) {
-            target.linear[j] = net.linear[j] + 1;
-            currentBest = target.squaredError(config.convertedData, config.testData);
+        for (int j = 0; j < target->nn.linear.size(1); j++) {
+            target->nn.linear[j] = net.nn.linear[j] + 1;
+            target->fitness = target->nn.squaredError(config.convertedData, config.testData);
 
-            if (currentBest > previousBest) {
+            if (target->fitness > previousBest) {
                 // target performs WORSE than net (bigger error) -> adjust
-                target.linear[j] = net.linear[j] - 2;
-                currentBest = target.squaredError(config.convertedData, config.testData);
+                target->nn.linear[j] = net.nn.linear[j] - 2;
+                target->fitness = target->nn.squaredError(config.convertedData, config.testData);
             }
 
-            if (currentBest > previousBest) {
+            if (target->fitness > previousBest) {
                 // target still performs WORSE than net -> undo target changes
-                target.linear[j] = target.linear[j] + 1;
+                target->nn.linear[j] = target->nn.linear[j] + 1;
+                target->fitness = targetFitness;
             } else {
                 // target performs better or equal to net
                 break;
             }
         }
 
-        std::vector<int> array((target.linear.size(0) * this->binaryLength), 0);
-        auto target_linear_a = target.linear.accessor<int64_t, 1>();
-        for (int i = 0; i < target.linear.size(0); i++) {
-            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), array);
+        std::vector<int> arr((target->nn.linear.size(0) * this->binaryLength), 0);
+        auto target_linear_a = target->nn.linear.accessor<int64_t, 1>();
+        for (int i = 0; i < target->nn.linear.size(0); i++) {
+            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), arr);
         }
-        target.binary = torch::tensor(array, torch::kByte);
+        target->nn.binary = torch::tensor(arr, torch::kByte);
 
         rank();
-
-        return target;
     }
 
 

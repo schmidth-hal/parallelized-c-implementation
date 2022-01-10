@@ -46,7 +46,7 @@ namespace genitor2 {
 
         void convertToDecimal();
 
-        void rank();
+        void rank(bool updateFitness = false);
 
         void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
@@ -64,7 +64,7 @@ namespace genitor2 {
 
         torch::Tensor mutate(torch::Tensor &tensor, int numMutations);
 
-        Equations &mutateDirected(Equations &net, int replacement);
+        void mutateDirected(const Individual &net, int replacement);
 
         Individual final();
 
