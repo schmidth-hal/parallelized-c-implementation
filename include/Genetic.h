@@ -47,7 +47,7 @@ namespace genitor2 {
 
         void convertToDecimal();
 
-        void rank(bool updateFitness = false);
+        void rank();
 
         void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 

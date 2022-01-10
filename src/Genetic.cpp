@@ -27,10 +27,11 @@ namespace genitor2 {
         population.reserve(popSize);
         for (int i = 0; i < popSize; i++) {
             population.push_back(Individual(Equations(i, config), -1));
+            population.back().updateFitness(config.convertedData, config.testData);
             this->ranking[i] = i;
         }
         idNextIndividual = population.size();
-        rank(true);
+        rank();
 
         binaryLength = std::floor(std::log2(config.max) + 1);
         numOfWeights = (int) alphabet.size() * size * size;
@@ -61,15 +62,7 @@ namespace genitor2 {
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
-    void Genetic::rank(bool updateFitness) {
-        if (updateFitness)
-        {
-            // ToDo: Possible parallelization point
-            for (int i = 0; i < this->popSize; i++) {
-                this->population[i].updateFitness(config.convertedData, config.testData);
-            }
-        }
-
+    void Genetic::rank() {
         // compute ordering min to max
         std::sort(population.begin(), population.end(), [](const auto& first, const auto& second)
             {
@@ -128,10 +121,11 @@ namespace genitor2 {
             for (int j = popSize - 1; j > popSize - recombs; j--) {
                 population[ranking[j]].nn.binary = offspring[k];
                 population[ranking[j]].nn.id = idNextIndividual++;
+                population[ranking[j]].updateFitness(config.convertedData, config.testData);
                 k = k + 1;
             }
 
-            rank(true); // update ranking
+            rank(); // update ranking
             if (population.front().fitness < bestFitness) {
                 bestFitness = population.front().fitness;
             }
