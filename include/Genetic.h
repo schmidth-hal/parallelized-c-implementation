@@ -64,10 +64,10 @@ namespace genitor2 {
         void rank();
 
     protected:
-        Config config;
+        const Config config;
+        const int binaryLength;
+        const int numOfWeights;
         std::vector <Individual> population;
-        int binaryLength;
-        int numOfWeights;
         std::vector<int> ranking;
         int idNextIndividual;
         std::mt19937 *randomGen;

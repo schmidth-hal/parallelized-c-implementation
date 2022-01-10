@@ -14,6 +14,8 @@ namespace genitor2 {
     Genetic::Genetic(const Config& _config)
         : config(_config)
         , ranking(_config.popSize)
+        , binaryLength(std::floor(std::log2(config.max) + 1))
+        , numOfWeights(config.alphabet.size()* config.nnSize* config.nnSize)
     {
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -29,9 +31,6 @@ namespace genitor2 {
         }
         idNextIndividual = population.size();
         rank();
-
-        binaryLength = std::floor(std::log2(config.max) + 1);
-        numOfWeights = (int) config.alphabet.size() * config.nnSize * config.nnSize;
     }
 
 
