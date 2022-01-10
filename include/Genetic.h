@@ -28,6 +28,7 @@ namespace genitor2 {
 
             void updateFitness(const std::vector<std::string>& convertedData, const std::vector<float>& testData)
             {
+                nn.convertToDecimal();
                 fitness = nn.squaredError(convertedData, testData);
             };
         };

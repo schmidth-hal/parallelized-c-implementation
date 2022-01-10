@@ -131,7 +131,6 @@ namespace genitor2 {
                 k = k + 1;
             }
 
-            convertToDecimal();
             rank(true); // update ranking
             if (population.front().fitness < bestFitness) {
                 bestFitness = population.front().fitness;
