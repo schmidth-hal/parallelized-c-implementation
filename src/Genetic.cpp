@@ -88,12 +88,16 @@ namespace genitor2 {
      */
     void Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
         int recombs = this->popSize / 2;
-        auto time = std::chrono::steady_clock::now();
-        auto startingTime = time;
+        auto startingTime = std::chrono::steady_clock::now();
         //float previousError = population[ranking[0]]->squaredError();
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
         float bestFitness = population.front().fitness;
         std::cout << "Initial error: " << bestFitness << std::endl;
+        std::cout << "Top 5 best equations: " << std::endl;
+        for (int q = 0; q < 5; q++) {
+            print(population[ranking[q]].nn.linear);
+            std::cout << "\tequation error: " << round(1000.0 * population[ranking[q]].fitness) / 1000.0 << std::endl;
+        }
 
         int size = (int) this->alphabet.size() * this->size * this->size;
         int binDigits = this->numOfWeights * this->binaryLength;
@@ -140,21 +144,20 @@ namespace genitor2 {
                 mutateDirected(population[ranking[0]], 1);
             }
 
-            auto diff = std::chrono::duration_cast<std::chrono::seconds>(
-                    std::chrono::steady_clock::now() - time).count();
-            if (diff > 20) {
+            // ToDo: change to e.g. each 5th epoch or so
+            if (i % 1 == 0) {
+                std::cout << "-------------------------------"<< std::endl;
+                std::cout << "Epoch: " << i + 1 << " out of " << epochs << std::endl;
                 std::cout << "Top 5 best equations: " << std::endl;
                 for (int q = 0; q < 5; q++) {
                     print(population[ranking[q]].nn.linear);
+                    std::cout << "\tequation error: " << round(1000.0 * population[ranking[q]].fitness) / 1000.0<< std::endl;
                 }
-
-                std::cout << "Training is " << ((float) (i + 1) / (float) epochs * 100) << "% complete." << std::endl;
-                std::cout << "Current best: " << population.front().fitness << std::endl;
-                std::cout << "Iteration: " << i << std::endl;
+                
                 std::cout << "Elapsed time: " << std::chrono::duration_cast<std::chrono::seconds>(
                         std::chrono::steady_clock::now() - startingTime).count() << "s"
                           << std::endl;
-                time = std::chrono::steady_clock::now();
+                std::cout << "-------------------------------" << std::endl;
             }
         }
         std::cout << "Total running time: ca. " << std::chrono::duration_cast<std::chrono::seconds>(
