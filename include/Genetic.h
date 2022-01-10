@@ -74,7 +74,5 @@ namespace genitor2 {
         int idNextIndividual;
         std::mt19937 *randomGen;
     };
-
-    torch::Tensor copy1DTensor(const torch::Tensor &tensor);
 }
 #endif // !GENETIC_H

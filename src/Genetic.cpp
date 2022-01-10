@@ -244,12 +244,12 @@ namespace genitor2 {
         torch::Tensor offspring;
 
         if (rand == 1) { // choose parent 1 as base and insert parts of parent 2
-            offspring = copy1DTensor(parent1);
+            offspring = parent1.detach().clone();;
             for (int i = pos; i < pos + length; i++) {
                 offspring[i] = parent2[i];
             }
         } else { // choose parent 2 as base and insert parts of parent 1
-            offspring = copy1DTensor(parent2);
+            offspring = parent2.detach().clone();;
             for (int i = pos; i < pos + length; i++) {
                 offspring[i] = parent1[i];
             }
@@ -302,7 +302,7 @@ namespace genitor2 {
     void Genetic::mutateDirected(const Individual& net, int replacement) {
         float previousBest = net.fitness;
         Individual* target = &population[popSize - replacement];
-        target->nn.linear = copy1DTensor(net.nn.linear);
+        target->nn.linear = net.nn.linear.detach().clone();;
         float targetFitness = target->fitness;
 
         // adjust the target step by step by replacing its components with the mutated ones from net
@@ -344,17 +344,6 @@ namespace genitor2 {
     */
     Genetic::Individual Genetic::final() {
         return population[ranking[0]];
-    }
-
-
-    /**
-     * Make a carbon copy of a tensor
-     * @param tensor the tensor to be replicated
-     * @return a new object with same values as tensor
-     */
-    torch::Tensor copy1DTensor(const torch::Tensor &tensor) {
-        torch::Tensor copy = tensor.detach().clone();
-        return copy;
     }
 
 }//namespace
