@@ -70,6 +70,7 @@ namespace genitor2 {
 
     private:
         int popSize;
+        int idNextIndividual;
         std::mt19937 *randomGen;
     };
 

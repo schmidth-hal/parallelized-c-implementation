@@ -8,8 +8,6 @@
 
 namespace genitor2 {
 
-    int maxId = 0; // global Variable
-
 /** Constructor
  * @param _config the configuration parameters as Config structure
  */
@@ -31,9 +29,9 @@ namespace genitor2 {
             population.push_back(Individual(Equations(i, config), -1));
             this->ranking[i] = i;
         }
+        idNextIndividual = population.size();
         rank();
 
-        maxId = popSize;
         binaryLength = std::floor(std::log2(config.max) + 1);
         numOfWeights = (int) alphabet.size() * size * size;
     }
@@ -122,8 +120,7 @@ namespace genitor2 {
             int k = 1;
             for (int j = popSize - 1; j > popSize - recombs; j--) {
                 population[ranking[j]].nn.binary = offspring[k];
-                maxId = maxId + 1;
-                population[ranking[j]].nn.id = maxId;
+                population[ranking[j]].nn.id = idNextIndividual++;
                 k = k + 1;
             }
 
