@@ -65,13 +65,10 @@ namespace genitor2 {
 
     protected:
         Config config;
-        std::vector<char> alphabet;
         std::vector <Individual> population;
-        int size;
         int binaryLength;
         int numOfWeights;
         std::vector<int> ranking;
-        int popSize;
         int idNextIndividual;
         std::mt19937 *randomGen;
     };

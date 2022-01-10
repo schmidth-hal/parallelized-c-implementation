@@ -12,11 +12,8 @@ namespace genitor2 {
  * @param _config the configuration parameters as Config structure
  */
     Genetic::Genetic(const Config& _config)
-        : popSize(_config.popSize)
-        , size(_config.nnSize)
+        : config(_config)
         , ranking(_config.popSize)
-        , alphabet(_config.alphabet)
-        , config(_config)
     {
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -24,8 +21,8 @@ namespace genitor2 {
 
         std::cout << "Using seed " << seed << std::endl;
 
-        population.reserve(popSize);
-        for (int i = 0; i < popSize; i++) {
+        population.reserve(config.popSize);
+        for (int i = 0; i < config.popSize; i++) {
             population.push_back(Individual(Equations(i, config), -1));
             population.back().updateFitness(config.convertedData, config.testData);
             this->ranking[i] = i;
@@ -34,7 +31,7 @@ namespace genitor2 {
         rank();
 
         binaryLength = std::floor(std::log2(config.max) + 1);
-        numOfWeights = (int) alphabet.size() * size * size;
+        numOfWeights = (int) config.alphabet.size() * config.nnSize * config.nnSize;
     }
 
 
@@ -50,7 +47,7 @@ namespace genitor2 {
  * Convert all chromosomes from binary to decimal representation
  */
     void Genetic::convertToDecimal() {
-        for (int i = 0; i < popSize; i++) {
+        for (int i = 0; i < config.popSize; i++) {
             population[i].nn.convertToDecimal();
         }
     }
@@ -80,7 +77,7 @@ namespace genitor2 {
      * @return fit the (sorted/ranked) table of errors
      */
     void Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
-        int recombs = this->popSize / 2;
+        int recombs = config.popSize / 2;
         auto startingTime = std::chrono::steady_clock::now();
         //float previousError = population[ranking[0]]->squaredError();
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
@@ -92,7 +89,7 @@ namespace genitor2 {
             std::cout << "\tequation error: " << round(1000.0 * population[ranking[q]].fitness) / 1000.0 << std::endl;
         }
 
-        int size = (int) this->alphabet.size() * this->size * this->size;
+        int size = config.alphabet.size() * config.nnSize * config.nnSize;
         int binDigits = this->numOfWeights * this->binaryLength;
         for (int i = 0; i < epochs; i++) {
             if (crossoverLength == 0) //crossoverLength length is not set, use dynamic crossover
@@ -100,7 +97,7 @@ namespace genitor2 {
 
             torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
             int q1 = -1, q2 = -1;
-            std::vector<bool> alreadyUsed(popSize, false);
+            std::vector<bool> alreadyUsed(config.popSize, false);
             for (int j = 0; j < recombs; j++) {
 
                 if (chooseParentStatic) {
@@ -118,7 +115,7 @@ namespace genitor2 {
                                             crossoverLength);
             }
             int k = 1;
-            for (int j = popSize - 1; j > popSize - recombs; j--) {
+            for (int j = config.popSize - 1; j > config.popSize - recombs; j--) {
                 population[ranking[j]].nn.binary = offspring[k];
                 population[ranking[j]].nn.id = idNextIndividual++;
                 population[ranking[j]].updateFitness(config.convertedData, config.testData);
@@ -214,7 +211,7 @@ namespace genitor2 {
         // seed the generator
         std::gamma_distribution<> dis(0.6, 25);
         int rand = dis(*randomGen);
-        return rand % this->popSize;
+        return rand % config.popSize;
     }
 
 
@@ -301,7 +298,8 @@ namespace genitor2 {
      */
     void Genetic::mutateDirected(const Individual& net, int replacement) {
         float previousBest = net.fitness;
-        Individual* target = &population[popSize - replacement];
+        assert(config.popSize >= replacement);
+        Individual* target = &population[config.popSize - replacement];
         target->nn.linear = net.nn.linear.detach().clone();;
         float targetFitness = target->fitness;
 
