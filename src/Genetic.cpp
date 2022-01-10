@@ -79,9 +79,9 @@ namespace genitor2 {
         // compute ordering
         // TODO: second sort does nothing atm
         // TODO: improve performance by only using one sort
-        std::stable_sort(fitness.begin(), fitness.end());
         std::stable_sort(ranking_tmp.begin(), ranking_tmp.end(),
                          [&fitness](size_t i1, size_t i2) { return fitness[i1] < fitness[i2]; });
+        std::stable_sort(fitness.begin(), fitness.end());
 
         std::swap(this->ranking, ranking_tmp);
 
