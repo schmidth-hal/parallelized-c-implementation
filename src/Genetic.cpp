@@ -188,7 +188,7 @@ namespace genitor2 {
  */
     std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) const {
         int parent1, parent2;
-
+        int iteration = 0;
         do {
             parent1 = randomParentIndex();
         } while (alreadyUsed[parent1]);
@@ -268,7 +268,7 @@ namespace genitor2 {
         int dist = 0;
         for (int i = 0; i < tensor1.size(0); i++) {
             if (tensor1[i].item<uint8_t>() != tensor2[i].item<uint8_t>())
-                dist = dist + 1;
+                dist++;
         }
         return dist;
     }
@@ -301,10 +301,11 @@ namespace genitor2 {
         assert(config.popSize >= replacement);
         Individual* target = &population[config.popSize - replacement];
         target->nn.linear = net.nn.linear.detach().clone();;
-        float targetFitness = target->fitness;
 
         // adjust the target step by step by replacing its components with the mutated ones from net
         for (int j = 0; j < target->nn.linear.size(1); j++) {
+            float targetFitness = target->fitness;
+
             target->nn.linear[j] = net.nn.linear[j] + 1;
             target->fitness = target->nn.squaredError(config.convertedData, config.testData);
 
