@@ -90,6 +90,7 @@ namespace genitor2 {
 
         int size = config.alphabet.size() * config.nnSize * config.nnSize;
         int binDigits = this->numOfWeights * this->binaryLength;
+        int logStep = epochs * 0.1;
         for (int i = 0; i < epochs; i++) {
             if (crossoverLength == 0) //crossoverLength length is not set, use dynamic crossover
                 crossoverLength = this->crossoverLength(population.front().fitness);
@@ -134,7 +135,7 @@ namespace genitor2 {
             }
 
             // ToDo: change to e.g. each 5th epoch or so
-            if (i % 1 == 0) {
+            if ((i + 1) % logStep == 0) {
                 std::cout << "-------------------------------"<< std::endl;
                 std::cout << "Epoch: " << i + 1 << " out of " << epochs << std::endl;
                 std::cout << "Top 5 best equations: " << std::endl;
