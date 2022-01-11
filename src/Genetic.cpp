@@ -13,7 +13,6 @@ namespace genitor2 {
  */
     Genetic::Genetic(const Config& _config)
         : config(_config)
-        , ranking(_config.popSize)
         , binaryLength(std::floor(std::log2(config.max) + 1))
         , numOfWeights(config.alphabet.size()* config.nnSize* config.nnSize)
     {
@@ -27,7 +26,6 @@ namespace genitor2 {
         for (int i = 0; i < config.popSize; i++) {
             population.push_back(Individual(Equations(i, config), -1));
             population.back().updateFitness(config.convertedData, config.testData);
-            this->ranking[i] = i;
         }
         idNextIndividual = population.size();
         rank();
@@ -84,8 +82,8 @@ namespace genitor2 {
         std::cout << "Initial error: " << bestFitness << std::endl;
         std::cout << "Top 5 best equations: " << std::endl;
         for (int q = 0; q < 5; q++) {
-            print(population[ranking[q]].nn.linear);
-            std::cout << "\tequation error: " << round(1000.0 * population[ranking[q]].fitness) / 1000.0 << std::endl;
+            print(population[q].nn.linear);
+            std::cout << "\tequation error: " << round(1000.0 * population[q].fitness) / 1000.0 << std::endl;
         }
 
         int size = config.alphabet.size() * config.nnSize * config.nnSize;
@@ -111,14 +109,14 @@ namespace genitor2 {
 
                 std::uniform_int_distribution<> dis(0, binDigits - crossoverLength); // define the range
                 int rand = dis(*this->randomGen);
-                offspring[j] = crossingOver(population[ranking[q1]].nn.binary, population[ranking[q2]].nn.binary, rand,
+                offspring[j] = crossingOver(population[q1].nn.binary, population[q2].nn.binary, rand,
                                             crossoverLength);
             }
             int k = 1;
             for (int j = config.popSize - 1; j > config.popSize - recombs; j--) {
-                population[ranking[j]].nn.binary = offspring[k];
-                population[ranking[j]].nn.id = idNextIndividual++;
-                population[ranking[j]].updateFitness(config.convertedData, config.testData);
+                population[j].nn.binary = offspring[k];
+                population[j].nn.id = idNextIndividual++;
+                population[j].updateFitness(config.convertedData, config.testData);
                 k = k + 1;
             }
 
@@ -131,7 +129,7 @@ namespace genitor2 {
                 std::cout << "Early finish after " << i << " iterations!" << std::endl;
                 break;
             } else if (population.front().fitness <= 5 && directedMutation) {
-                mutateDirected(population[ranking[0]], 1);
+                mutateDirected(population[0], 1);
             }
 
             if ((i + 1) % printStep == 0) {
@@ -139,8 +137,8 @@ namespace genitor2 {
                 std::cout << "Epoch: " << i + 1 << " out of " << epochs << std::endl;
                 std::cout << "Top 5 best equations: " << std::endl;
                 for (int q = 0; q < 5; q++) {
-                    print(population[ranking[q]].nn.linear);
-                    std::cout << "\tequation error: " << round(1000.0 * population[ranking[q]].fitness) / 1000.0<< std::endl;
+                    print(population[q].nn.linear);
+                    std::cout << "\tequation error: " << round(1000.0 * population[q].fitness) / 1000.0<< std::endl;
                 }
                 
                 std::cout << "Elapsed time: " << std::chrono::duration_cast<std::chrono::seconds>(
@@ -334,7 +332,7 @@ namespace genitor2 {
     * @return the population member with the least squared error
     */
     Genetic::Individual Genetic::final() const {
-        return population[ranking[0]];
+        return population[0];
     }
 
 }//namespace

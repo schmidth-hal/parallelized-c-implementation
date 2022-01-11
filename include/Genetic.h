@@ -68,7 +68,6 @@ namespace genitor2 {
         const int binaryLength;
         const int numOfWeights;
         std::vector <Individual> population;
-        std::vector<int> ranking;
         int idNextIndividual;
         std::mt19937 *randomGen;
     };
