@@ -86,8 +86,7 @@ int main(int argc, char* argv[])
     // Start processing
     std::cout << "Reading config file..." << std::endl;
     Config config(argv[configIdx]);
-
-    // ToDo: print configuration 
+    std::cout << std::string(config) << std::endl;
 
     std::cout << "Creating Genetic ..." << std::endl;
     Genetic g(config);

@@ -88,6 +88,24 @@ namespace genitor2 {
         Config(Config &&other) = default;
 
         Config(const Config& other) = default;
+
+        operator std::string()
+        {
+            std::stringstream ss("");
+            ss << "Config:" << std::endl;
+            ss << "\tpopSize: " << popSize << std::endl;
+            ss << "\tnnSize: " << nnSize << std::endl;
+            ss << "\tmin: " << min << std::endl;
+            ss << "\tmax: " << max << std::endl;
+            ss << "\tSemiring: " << mSemiringSelector.getSemiringName(semiring) << std::endl;
+            ss << "\talphabet:";
+            for (const auto& ch : alphabet)
+                ss << " " << ch;
+            ss << std::endl;
+            ss << "\ttrainingData: " << trainingData.size() << " words" << std::endl;
+
+            return ss.str();
+        }
     };
 
 }
