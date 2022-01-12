@@ -1,7 +1,9 @@
 #ifndef SEMIRING_H
 #define SEMIRING_H
 
-#include <cstdlib>
+#include <string>
+#include <map>
+
 #include <torch/torch.h>
 
 namespace genitor2 {

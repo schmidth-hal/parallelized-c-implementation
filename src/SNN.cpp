@@ -1,10 +1,10 @@
-#include "SNN.h"
-#include <cmath>
-#include <torch/torch.h>
-#include <iostream>
-#include <stdexcept>
 #include <string>
-#include <cstring>
+#include <cmath>
+#include <iostream>
+
+#include <torch/torch.h>
+
+#include "SNN.h"
 
 namespace genitor2 {
 
@@ -56,9 +56,9 @@ namespace genitor2 {
     * @param array the binary representation will be stored in this vector
     * @return the array containing the binary representation of the given unsigned integer
     * */
-    void SNN::convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array) {
+    void SNN::convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &arr) {
         for (int i = 0; (num != 0) && (i < bits); i++) {
-            array[pos + i] = num % 2;
+            arr[pos + i] = num % 2;
             num = num / 2;
         }
     }

@@ -2,11 +2,8 @@
 #define GENETIC_H
 
 #include <random>
-#include <list>
-#include <tuple>
 #include <vector>
 #include <string>
-#include <unordered_map>
 
 #include <torch/torch.h>
 

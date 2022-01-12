@@ -1,4 +1,5 @@
 #include <torch/torch.h>
+
 #include "Genetic.h"
 #include "Config.h"
 

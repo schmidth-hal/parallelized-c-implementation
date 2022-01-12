@@ -2,14 +2,13 @@
 #define EQUATIONS_H
 
 #include <vector>
+
 #include <torch/torch.h>
-#include <iostream>
+
 #include "Semiring.h"
 #include "Config.h"
 
 namespace genitor2 {
-    // ToDo: add here functions definition. Realization of functions should be in equations.cpp
-
     // Implements a population member (SNN) for the Genitor algorithm.
     class SNN {
 
@@ -29,8 +28,8 @@ namespace genitor2 {
 
         SNN(int id, const Config &config);
 
-        //doesnt return array but overwrittes data on pointer
-        static void convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array);
+        //uses arr as output param
+        static void convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &arr);
 
         void convertToDecimal();
         void convertToBinary();
