@@ -95,7 +95,8 @@ namespace genitor2 {
 
         int size = config.alphabet.size() * config.nnSize * config.nnSize;
         int binDigits = this->numOfWeights * this->binaryLength;
-        const int printStep = 5;
+        const int printStep = std::max(1, (int)(logFrequency * epochs));
+        std::cout << "Training log every " << printStep << " epochs" << std::endl;
         for (int i = 0; i < epochs; i++) {
             if (crossoverLength == 0) //crossoverLength length is not set, use dynamic crossover
                 crossoverLength = this->crossoverLength(population.front().fitness);

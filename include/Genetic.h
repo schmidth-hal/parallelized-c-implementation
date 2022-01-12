@@ -79,6 +79,7 @@ namespace genitor2 {
         std::vector <Individual> population;
         int idNextIndividual;
         std::mt19937 *randomGen;
+        const float logFrequency = 0.1f;
     };
 }
 #endif // !GENETIC_H
