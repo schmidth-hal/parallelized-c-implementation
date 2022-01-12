@@ -2,13 +2,9 @@
 #include <cmath>
 #include <torch/torch.h>
 #include <iostream>
-#include <fstream>
-#include <cstdio>
-#include <memory>
 #include <stdexcept>
 #include <string>
 #include <cstring>
-#include <array>
 
 namespace genitor2 {
 
@@ -111,6 +107,16 @@ namespace genitor2 {
 
         this->linear = torch::tensor(temp, torch::kInt);
     }
+
+    void Equations::convertToBinary() {
+        std::vector<int> temp((linear.size(0) * this->binaryLength), 0);
+        auto target_linear_a = linear.accessor<int64_t, 1>();
+        for (int i = 0; i < linear.size(0); i++) {
+            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), temp);
+        }
+        binary = torch::tensor(temp, torch::kByte);
+    }
+
 
     /**
     * Set the semiring to s.

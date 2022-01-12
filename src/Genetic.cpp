@@ -8,17 +8,13 @@
 
 namespace genitor2 {
 
-    int maxId = 0; // global Variable
-
 /** Constructor
  * @param _config the configuration parameters as Config structure
  */
     Genetic::Genetic(const Config& _config)
-        : popSize(_config.popSize)
-        , size(_config.nnSize)
-        , ranking(_config.popSize)
-        , alphabet(_config.alphabet)
-        , config(_config)
+        : config(_config)
+        , binaryLength(std::floor(std::log2(config.max) + 1))
+        , numOfWeights(config.alphabet.size()* config.nnSize* config.nnSize)
     {
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -26,18 +22,13 @@ namespace genitor2 {
 
         std::cout << "Using seed " << seed << std::endl;
 
-        population.reserve(popSize);
-        for (int i = 0; i < popSize; i++) {
-            population.push_back(Equations(i, config));
+        population.reserve(config.popSize);
+        for (int i = 0; i < config.popSize; i++) {
+            population.push_back(Individual(Equations(i, config), -1));
         }
+        idNextIndividual = population.size();
 
-        maxId = popSize;
-        binaryLength = std::floor(std::log2(config.max) + 1);
-        numOfWeights = (int) alphabet.size() * size * size;
-
-        for (int i = 0; i < popSize; i++) {
-            this->ranking[i] = i;
-        }
+        rank(); // initial ranking should update the fitness values of all individuals
     }
 
 
@@ -53,39 +44,30 @@ namespace genitor2 {
  * Convert all chromosomes from binary to decimal representation
  */
     void Genetic::convertToDecimal() {
-        for (int i = 0; i < popSize; i++) {
-            population[i].convertToDecimal();
+        for (int i = 0; i < config.popSize; i++) {
+            population[i].nn.convertToDecimal();
         }
     }
 
 
-    /** //TODO: move return
+    /**
      * Rank the individuals by computing the error and corresponding permutation table.
      * The squared error is used to determine fitness, i.e. we rank by "smallest" error
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
-    std::vector<float> Genetic::rank() {
-
-        std::vector<int> ranking_tmp(this->popSize);
-        std::iota(ranking_tmp.begin(), ranking_tmp.end(), 0); // fill ranking_tmp with numbers 1,2,3,....
-        std::vector<float> fitness(this->popSize, 0.f);
-
-        // calc fitness
-        for (int i = 0; i < this->popSize; i++) {
-            fitness[i] = this->population[i].squaredError(config.convertedData, config.testData);
+    void Genetic::rank() {
+        // update the fitness value of all individuals that are not valid anymore
+        for(auto& indiv: population) {
+            if(!indiv.valid){
+                indiv.updateFitness(config.convertedData, config.testData);
+            }
         }
-
-        // compute ordering
-        // TODO: second sort does nothing atm
-        // TODO: improve performance by only using one sort
-        std::stable_sort(ranking_tmp.begin(), ranking_tmp.end(),
-                         [&fitness](size_t i1, size_t i2) { return fitness[i1] < fitness[i2]; });
-        std::stable_sort(fitness.begin(), fitness.end());
-
-        std::swap(this->ranking, ranking_tmp);
-
-        return fitness;
+        // compute ordering min to max
+        std::sort(population.begin(), population.end(), [](const auto& first, const auto& second)
+            {
+                return first.fitness < second.fitness;
+            });
     }
 
 
@@ -97,27 +79,30 @@ namespace genitor2 {
      * @param directedMutation true iff directed mutation is enabled
      * @return fit the (sorted/ranked) table of errors
      */
-    std::vector<float> &&
-    Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
-        int recombs = this->popSize / 2;
-        std::vector<float> fit(this->rank());
-        auto time = std::chrono::steady_clock::now();
-        auto startingTime = time;
+    void Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
+        int recombs = config.popSize / 2;
+
+        auto startingTime = std::chrono::steady_clock::now();
         //float previousError = population[ranking[0]]->squaredError();
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
-        float bestFitness = fit.front();
+        float bestFitness = population.front().fitness;
         std::cout << "Initial error: " << bestFitness << std::endl;
+        std::cout << "Top 5 best equations: " << std::endl;
+        for (int q = 0; q < 5; q++) {
+            print(population[q].nn.linear);
+            std::cout << "\tequation error: " << round(1000.0 * population[q].fitness) / 1000.0 << std::endl;
+        }
 
-        int size = (int) this->alphabet.size() * this->size * this->size;
+        int size = config.alphabet.size() * config.nnSize * config.nnSize;
         int binDigits = this->numOfWeights * this->binaryLength;
-        bool dynamicCrossover = (crossoverLength == 0);
+        const int printStep = 5;
         for (int i = 0; i < epochs; i++) {
-            if (dynamicCrossover)
-                crossoverLength = this->crossoverLength(fit.front());
+            if (crossoverLength == 0) //crossoverLength length is not set, use dynamic crossover
+                crossoverLength = this->crossoverLength(population.front().fitness);
 
             torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
             int q1 = -1, q2 = -1;
-            std::vector<bool> alreadyUsed(popSize, false);
+            std::vector<bool> alreadyUsed(config.popSize, false);
             for (int j = 0; j < recombs; j++) {
 
                 if (chooseParentStatic) {
@@ -131,52 +116,49 @@ namespace genitor2 {
 
                 std::uniform_int_distribution<> dis(0, binDigits - crossoverLength); // define the range
                 int rand = dis(*this->randomGen);
-                offspring[j] = crossingOver(population[ranking[q1]].binary, population[ranking[q2]].binary, rand,
+                offspring[j] = crossingOver(population[q1].nn.binary, population[q2].nn.binary, rand,
                                             crossoverLength);
             }
-            int k = 1;
-            for (int j = popSize - 1; j > popSize - recombs; j--) {
-                population[ranking[j]].binary = offspring[k];
-                maxId = maxId + 1;
-                population.at(ranking.at(j)).id = maxId;
+            int k = 0;
+            for (int j = config.popSize - 1; j >= config.popSize - recombs; j--) {
+                population[j].nn.binary = offspring[k];
+                population[j].nn.id = idNextIndividual++;
+                population[j].invalidateFitness();
                 k = k + 1;
             }
 
-            convertToDecimal();
-            fit = rank();
-            if (fit.front() < bestFitness) {
-                bestFitness = fit.front();
+            rank(); // update ranking
+            if (population.front().fitness < bestFitness) {
+                bestFitness = population.front().fitness;
             }
 
-            if (fit.front() == 0) {
+            if (population.front().fitness == 0) {
                 std::cout << "Early finish after " << i << " iterations!" << std::endl;
                 break;
-            } else if (fit.front() <= 5 && directedMutation) {
-                mutateDirected(population[ranking[0]], 1);
+            } else if (population.front().fitness <= 5 && directedMutation) {
+                mutateDirected(population[0], 1);
+                rank();
             }
 
-            auto diff = std::chrono::duration_cast<std::chrono::seconds>(
-                    std::chrono::steady_clock::now() - time).count();
-            if (diff > 20) {
+            if ((i + 1) % printStep == 0) {
+                std::cout << "-------------------------------"<< std::endl;
+                std::cout << "Epoch: " << i + 1 << " out of " << epochs << std::endl;
                 std::cout << "Top 5 best equations: " << std::endl;
                 for (int q = 0; q < 5; q++) {
-                    print(population[ranking[q]].linear);
+                    print(population[q].nn.linear);
+                    std::cout << "\tequation error: " << round(1000.0 * population[q].fitness) / 1000.0<< std::endl;
                 }
-
-                std::cout << "Training is " << ((float) (i + 1) / (float) epochs * 100) << "% complete." << std::endl;
-                std::cout << "Current best: " << fit.front() << std::endl;
-                std::cout << "Iteration: " << i << std::endl;
+                
                 std::cout << "Elapsed time: " << std::chrono::duration_cast<std::chrono::seconds>(
                         std::chrono::steady_clock::now() - startingTime).count() << "s"
                           << std::endl;
-                time = std::chrono::steady_clock::now();
+                std::cout << "-------------------------------" << std::endl;
             }
         }
         std::cout << "Total running time: ca. " << std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::steady_clock::now() - startingTime).count() << "s." << std::endl;
         std::cout << "Average epoch time: ca. " << std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::steady_clock::now() - startingTime).count() / epochs << "s." << std::endl;
-        return std::move(fit);
     }
 
 
@@ -209,9 +191,9 @@ namespace genitor2 {
  * @param alreadyUsed a table keeping track of the parents already selected for crossing over
  * @return two indices corresponding to the parents chosen for crossing over
  */
-    std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) {
+    std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) const {
         int parent1, parent2;
-
+        int iteration = 0;
         do {
             parent1 = randomParentIndex();
         } while (alreadyUsed[parent1]);
@@ -230,11 +212,11 @@ namespace genitor2 {
  * Randomly choose an index with a bias towards fitter parents
  * @return the index chosen
  */
-    int Genetic::randomParentIndex() {
+    int Genetic::randomParentIndex() const{
         // seed the generator
         std::gamma_distribution<> dis(0.6, 25);
         int rand = dis(*randomGen);
-        return rand % this->popSize;
+        return rand % config.popSize;
     }
 
 
@@ -242,7 +224,7 @@ namespace genitor2 {
      * Print a column tensor in readable format
      * @param colTenspr the column tensor to be printed
      */
-    void Genetic::print(torch::Tensor &colTensor) const {
+    void Genetic::print(const torch::Tensor &colTensor) {
         std::cout << colTensor.view({1, -1}) << std::endl;
     }
 
@@ -258,18 +240,18 @@ namespace genitor2 {
      * @param length length of the crossover
      * @return offspring (copy of) one of the parents (chosen randomly)
      */
-    torch::Tensor Genetic::crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length) {
+    torch::Tensor Genetic::crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const {
         std::uniform_int_distribution<> dis(1, 2); // define the range
         int rand = dis(*randomGen);
         torch::Tensor offspring;
 
         if (rand == 1) { // choose parent 1 as base and insert parts of parent 2
-            offspring = copy1DTensor(parent1);
+            offspring = parent1.detach().clone();;
             for (int i = pos; i < pos + length; i++) {
                 offspring[i] = parent2[i];
             }
         } else { // choose parent 2 as base and insert parts of parent 1
-            offspring = copy1DTensor(parent2);
+            offspring = parent2.detach().clone();;
             for (int i = pos; i < pos + length; i++) {
                 offspring[i] = parent1[i];
             }
@@ -287,11 +269,11 @@ namespace genitor2 {
      * @param2 tensor2 the 2nd tensor
      * @return the Hamming distance between the input tensors
      */
-    int Genetic::hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2) {
+    int Genetic::hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2) {
         int dist = 0;
         for (int i = 0; i < tensor1.size(0); i++) {
             if (tensor1[i].item<uint8_t>() != tensor2[i].item<uint8_t>())
-                dist = dist + 1;
+                dist++;
         }
         return dist;
     }
@@ -303,7 +285,7 @@ namespace genitor2 {
      * @param numMutations the number of mutations, i.e. bits to be flipped
      * @return the tensor after mutation with some bits flipped
      */
-    torch::Tensor Genetic::mutate(torch::Tensor &tensor, int numMutations) {
+    torch::Tensor Genetic::mutate(const torch::Tensor &tensor, int numMutations) const {
         for (int k = 0; k < numMutations; k++) {
             std::uniform_int_distribution<> dis(0, (int) (tensor.size(0) - 1)); // define the range
             int j = dis(*randomGen);
@@ -319,44 +301,35 @@ namespace genitor2 {
      * @param replacement the offset index of the pop member which shall be replaced by directed mutation (usualy a low-ranked member - use replacement = 1 for last member, higher values for better ranked members)
      * @return the chromosome represented as 1D tensor after directed mutation
      */
-    Equations &Genetic::mutateDirected(Equations &net, int replacement) {
-
-        float previousBest = net.squaredError(config.convertedData, config.testData);
-        float currentBest;
-
-        Equations &target = population[popSize - replacement];
-        target.linear = copy1DTensor(net.linear);
+    void Genetic::mutateDirected(const Individual& net, int replacement) {
+        float previousBest = net.fitness;
+        assert(config.popSize >= replacement);
+        Individual* target = &population[config.popSize - replacement];
+        target->nn.linear = net.nn.linear.detach().clone();;
 
         // adjust the target step by step by replacing its components with the mutated ones from net
-        for (int j = 0; j < target.linear.size(1); j++) {
-            target.linear[j] = net.linear[j] + 1;
-            currentBest = target.squaredError(config.convertedData, config.testData);
+        for (int j = 0; j < target->nn.linear.size(1); j++) {
+            float targetFitness = target->fitness;
 
-            if (currentBest > previousBest) {
+            target->nn.linear[j] = net.nn.linear[j] + 1;
+            target->fitness = target->nn.squaredError(config.convertedData, config.testData);
+
+            if (target->fitness > previousBest) {
                 // target performs WORSE than net (bigger error) -> adjust
-                target.linear[j] = net.linear[j] - 2;
-                currentBest = target.squaredError(config.convertedData, config.testData);
+                target->nn.linear[j] = net.nn.linear[j] - 2;
+                target->fitness = target->nn.squaredError(config.convertedData, config.testData);
             }
 
-            if (currentBest > previousBest) {
+            if (target->fitness > previousBest) {
                 // target still performs WORSE than net -> undo target changes
-                target.linear[j] = target.linear[j] + 1;
+                target->nn.linear[j] = target->nn.linear[j] + 1;
+                target->fitness = targetFitness;
             } else {
                 // target performs better or equal to net
                 break;
             }
         }
-
-        std::vector<int> array((target.linear.size(0) * this->binaryLength), 0);
-        auto target_linear_a = target.linear.accessor<int64_t, 1>();
-        for (int i = 0; i < target.linear.size(0); i++) {
-            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), array);
-        }
-        target.binary = torch::tensor(array, torch::kByte);
-
-        rank();
-
-        return target;
+        target->nn.convertToBinary();
     }
 
 
@@ -365,19 +338,17 @@ namespace genitor2 {
     * After training is successfully completed, this is the final NN
     * @return the population member with the least squared error
     */
-    Equations &Genetic::final() {
-        return population[ranking[0]];
+    Genetic::Individual Genetic::final() const {
+        return population[0];
     }
 
-
     /**
-     * Make a carbon copy of a tensor
-     * @param tensor the tensor to be replicated
-     * @return a new object with same values as tensor
+     * invalidate the fitness values of all the individuals in the population
      */
-    torch::Tensor copy1DTensor(const torch::Tensor &tensor) {
-        torch::Tensor copy = tensor.detach().clone();
-        return copy;
+    void Genetic:: invalidateAllFitnessValues(){
+        for(auto& indiv: population) {
+                indiv.invalidateFitness();
+        }
     }
 
 }//namespace

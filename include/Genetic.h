@@ -14,49 +14,71 @@
 #include "Config.h"
 
 namespace genitor2 {
+    
+
     class Genetic {
     public:
-        Config config;
-        std::vector<char> alphabet;
-        std::vector<Equations> population;
-        int size;
-        int binaryLength;
-        int numOfWeights;
-        std::vector<int> ranking;
+        struct Individual {
+            Equations nn;
+            float fitness;
+            bool valid;
+            Individual(const Equations& _nn, float _fitness)
+                : nn(_nn)
+                , fitness(_fitness)
+                , valid(false)
+            {};
+
+            void updateFitness(const std::vector<std::string>& convertedData, const std::vector<float>& testData)
+            {
+                nn.convertToDecimal();
+                fitness = nn.squaredError(convertedData, testData);
+                valid = true;
+            };
+
+            void invalidateFitness(){
+                valid = false;
+            }
+        };
 
         Genetic(const Config &config);
 
         ~Genetic() noexcept;
 
-        void convertToDecimal();
+        void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 
-        std::vector<float> rank();
-
-        std::vector<float> &&train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
+        Individual final() const;
 
         int crossoverLength(float best) const;
 
-        std::tuple<int, int> chooseParents(std::vector<bool> &alreadyUsed);
+        std::tuple<int, int> chooseParents(std::vector<bool> &alreadyUsed) const;
 
-        int randomParentIndex();
+        int randomParentIndex() const;
 
-        void print(torch::Tensor &colTensor) const;
+        static void print(const torch::Tensor &colTensor);
 
-        torch::Tensor crossingOver(torch::Tensor &parent1, torch::Tensor &parent2, int pos, int length);
+        torch::Tensor crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const;
 
-        int hammingDistance(torch::Tensor &tensor1, torch::Tensor &tensor2);
+        static int hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2);
 
-        torch::Tensor mutate(torch::Tensor &tensor, int numMutations);
+        torch::Tensor mutate(const torch::Tensor &tensor, int numMutations) const;
 
-        Equations &mutateDirected(Equations &net, int replacement);
+        void invalidateAllFitnessValues();
 
-        Equations &final();
 
-    private:
-        int popSize;
+    protected:
+        void mutateDirected(const Individual &net, int replacement);
+
+        void convertToDecimal();
+
+        void rank();
+
+    protected:
+        const Config config;
+        const int binaryLength;
+        const int numOfWeights;
+        std::vector <Individual> population;
+        int idNextIndividual;
         std::mt19937 *randomGen;
     };
-
-    torch::Tensor copy1DTensor(const torch::Tensor &tensor);
 }
 #endif // !GENETIC_H

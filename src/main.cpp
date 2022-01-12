@@ -98,6 +98,8 @@ int main(int argc, char* argv[])
     std::cout << "Resolving ..." << std::endl;
     auto e = g.final();
 
+    std::cout << "Best individual with fitness = " << round(1000.0 * e.fitness) / 1000.0 << " reached: " << e.nn.linear.view({ 1, -1 }) << std::endl;
+
     std::cout << "Finished." << std::endl;
     return 0;
 }

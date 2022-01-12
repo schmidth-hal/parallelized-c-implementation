@@ -32,6 +32,7 @@ namespace genitor2 {
         static void convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array);
 
         void convertToDecimal();
+        void convertToBinary();
 
         void setSemiring(Semiring s);
 
