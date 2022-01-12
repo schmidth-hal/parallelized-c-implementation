@@ -6,13 +6,13 @@ project (GenitorII)
 set( GENITOR2_SRC
     src/main.cpp
     src/Genetic.cpp
-    src/equations.cpp
+    src/SNN.cpp
     src/Semiring.cpp
     )
 
 set( GENITOR2_HEADERS
      include/Genetic.h
-     include/equations.h
+     include/SNN.h
      include/Semiring.h
      include/Config.h
      include/nlohmann/json.hpp

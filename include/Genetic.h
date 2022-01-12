@@ -10,7 +10,7 @@
 
 #include <torch/torch.h>
 
-#include "equations.h"
+#include "SNN.h"
 #include "Config.h"
 
 namespace genitor2 {
@@ -19,10 +19,10 @@ namespace genitor2 {
     class Genetic {
     public:
         struct Individual {
-            Equations nn;
+            SNN nn;
             float fitness;
             bool valid;
-            Individual(const Equations& _nn, float _fitness)
+            Individual(const SNN& _nn, float _fitness)
                 : nn(_nn)
                 , fitness(_fitness)
                 , valid(false)

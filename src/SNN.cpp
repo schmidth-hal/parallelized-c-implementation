@@ -1,4 +1,4 @@
-#include "equations.h"
+#include "SNN.h"
 #include <cmath>
 #include <torch/torch.h>
 #include <iostream>
@@ -16,7 +16,7 @@ namespace genitor2 {
     * @param trainingDataId Id for the training data arguments
     * @param testDataId Id for the training data output
     * */
-    Equations::Equations(int id, const Config &_config)
+    SNN::SNN(int id, const Config &_config)
         : id(id)
         , size(_config.nnSize)
         , alphabet(_config.alphabet)
@@ -56,7 +56,7 @@ namespace genitor2 {
     * @param array the binary representation will be stored in this vector
     * @return the array containing the binary representation of the given unsigned integer
     * */
-    void Equations::convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array) {
+    void SNN::convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array) {
         for (int i = 0; (num != 0) && (i < bits); i++) {
             array[pos + i] = num % 2;
             num = num / 2;
@@ -66,7 +66,7 @@ namespace genitor2 {
     /**
     * Converts the binary chromosome (stored in binary) to decimal representation
     * */
-    void Equations::convertToDecimal() {
+    void SNN::convertToDecimal() {
         std::vector<int> temp(this->binary.size(0) / this->binaryLength);
         auto binaryAccessor = this->binary.accessor<uint8_t, 1>();
 
@@ -104,11 +104,11 @@ namespace genitor2 {
         this->linear = torch::tensor(temp, torch::kInt);
     }
 
-    void Equations::convertToBinary() {
+    void SNN::convertToBinary() {
         std::vector<int> temp((linear.size(0) * this->binaryLength), 0);
         auto target_linear_a = linear.accessor<int64_t, 1>();
         for (int i = 0; i < linear.size(0); i++) {
-            Equations::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), temp);
+            SNN::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), temp);
         }
         binary = torch::tensor(temp, torch::kByte);
     }
@@ -118,7 +118,7 @@ namespace genitor2 {
     * Set the semiring to s.
     * @param s the semiring to be used
     * */
-    void Equations::setSemiring(Semiring* s) {
+    void SNN::setSemiring(Semiring* s) {
         semiring = s;
     }
 
@@ -131,7 +131,7 @@ namespace genitor2 {
     * @param n the size of the SNN
     * @return w the weight matrix with random entries
     * */
-    torch::Tensor Equations::randomMatrix(int alpha, int min, int max, int n) {
+    torch::Tensor SNN::randomMatrix(int alpha, int min, int max, int n) {
         torch::Tensor w = torch::randint(min, max, {alpha, n, n}, torch::kLong);
         return w;
     }
@@ -140,7 +140,7 @@ namespace genitor2 {
     * Generate weight matrix with all weights equal to zero
     * @return w the weight matrix
     * */
-    torch::Tensor Equations::zeroMatrix(int alpha, int n) {
+    torch::Tensor SNN::zeroMatrix(int alpha, int n) {
         return torch::zeros({alpha, n, n}, torch::kLong);
     }
 
@@ -148,7 +148,7 @@ namespace genitor2 {
     * Generate weight matrix with all weights equal to one
     * @return w the weight matrix
     * */
-    torch::Tensor Equations::oneMatrix(int alpha, int n) {
+    torch::Tensor SNN::oneMatrix(int alpha, int n) {
         return torch::ones({alpha, n, n}, torch::kLong);
     }
 
@@ -160,21 +160,21 @@ namespace genitor2 {
     * @param weightTensor the weight tensor where entry [i][j][k] corresponds to weight of symbol at index i from node j to node k
     * @see weightsCountAs
     * */
-    void Equations::setWeights(torch::Tensor weightTensor) {
+    void SNN::setWeights(torch::Tensor weightTensor) {
         weights = weightTensor;
     }
 
     /**
     * @return the weight tensor where entry[i][j][k] corresponds to weight of symbol at index i from node j to node k
     * */
-    torch::Tensor Equations::getWeights() {
+    torch::Tensor SNN::getWeights() {
         return weights;
     }
 
     /**
     * Adjust the weights so that they correspond to their linear representation
     * */
-    void Equations::setWeightsFromLinear() {
+    void SNN::setWeightsFromLinear() {
         int m = 0;
         for (int i = 0; i < alphabet.size(); i++) {
             for (int j = 0; j < size; j++) {
@@ -190,11 +190,11 @@ namespace genitor2 {
     * Set the core size of the corresponding SNN.
     * @param stateNum the desired size. Must be > 0, otherwise set size to 1.
     * */
-    void Equations::setNumberOfStates(int stateNum) {
+    void SNN::setNumberOfStates(int stateNum) {
         size = (stateNum > 0) ? stateNum : 1;
     }
 
-    int Equations::getNumberOfStates() {
+    int SNN::getNumberOfStates() {
         return size;
     }
 
@@ -202,11 +202,11 @@ namespace genitor2 {
     * Set alphabet.
     * @param sigma the alphabet as a table of characters
     * */
-    void Equations::setAlphabet(const std::vector<char> &sigma) {
+    void SNN::setAlphabet(const std::vector<char> &sigma) {
         alphabet = sigma;
     }
 
-    std::vector<char> Equations::getAlphabet() {
+    std::vector<char> SNN::getAlphabet() {
         return alphabet;
     }
 
@@ -214,7 +214,7 @@ namespace genitor2 {
     // @param i the neuron corresponding to state i
     // @param word a string
     // @return the value of state i after processing word
-    double Equations::getStateValue(int i, const std::string &word) {
+    double SNN::getStateValue(int i, const std::string &word) {
         double stateVal = 0;
         if (word.empty()) {
             if (i == 1) { // if true then "and" returns second part aka semiring->one
@@ -242,7 +242,7 @@ namespace genitor2 {
     // TODO use better data structure for this
     //Look up the index number of a symbol of the alphabet
     //@param symbol a character to look the index up for
-    int Equations::lookUpSymbolIndex(char symbol) {
+    int SNN::lookUpSymbolIndex(char symbol) {
         int index = 0;
         for (int i = 0; i < this->alphabet.size(); i++) {
             if (this->alphabet[i] == symbol) {
@@ -255,7 +255,7 @@ namespace genitor2 {
     // Performs a forward pass and returns the output of the neural net, asssuming it is normalised.
     // @param word the word to perform the forward pass for
     // @return the value after performing a forward pass on input word
-    double Equations::forward(const std::string &word) {
+    double SNN::forward(const std::string &word) {
         long length = (long) word.length();
         torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
         // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
@@ -274,7 +274,7 @@ namespace genitor2 {
 
     // Compute the mean squared error of the net for the entire training data.
     //@return the MSE for the current training data
-    float Equations::squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData) {
+    float SNN::squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData) {
         double sum = 0;
         for (int i = 0; i < convertedData.size(); i++) {
             double err = (testData[i] - forward(convertedData[i]));
@@ -285,7 +285,7 @@ namespace genitor2 {
 
     //@alpha the size of the alphabet
     //Print weights in a readable format.
-    void Equations::printWeights(int alpha) {
+    void SNN::printWeights(int alpha) {
         for (int i = 0; i < alpha; i++) {
             for (int j = 0; j < this->size; j++) {
                 for (int k = 0; k < this->size; k++) {
@@ -297,7 +297,7 @@ namespace genitor2 {
     }
 
     //Print automaton to console.
-    void Equations::printAutomaton() {
+    void SNN::printAutomaton() {
         std::cout << "Automaton has " << this->size << " states " << std::endl;
         std::cout << "Transitions (state j) --symbol--> (state k): weight" << std::endl;
         for (int i = 0; i < this->alphabet.size(); i++) {
@@ -312,7 +312,7 @@ namespace genitor2 {
 
     // Export the automaton to a *.gv file to later draw it.
     //@name the file name as string (without extension).
-    void Equations::exportAutomatonToFile(const std::string &name) {
+    void SNN::exportAutomatonToFile(const std::string &name) {
         std::ofstream myFile;
         myFile.open(name + ".gv");
         myFile << "digraph " << name << " {\n\trankdir=LR\n\tl -> q1 [label=\"" << semiring->one << "\"];\n";
@@ -360,7 +360,7 @@ namespace genitor2 {
 
     // Export automaton to a *.gv file and produce a png file with the drawn automaton
     //@name the file name as string (without extension)
-    void Equations::drawAutomaton(const std::string &name) {
+    void SNN::drawAutomaton(const std::string &name) {
         this->exportAutomatonToFile(name);
         std::string cmd = "dot -Tpng " + name + ".gv -o " + name + ".png";
         exec(cmd.c_str());
@@ -368,13 +368,13 @@ namespace genitor2 {
 
     // Print values of the states (nodes) after processing a word
     //@param word the word to process
-    void Equations::printStatesAfter(const std::string &word) {
+    void SNN::printStatesAfter(const std::string &word) {
         for (int i = 0; i < this->size; i++) {
             std::cout << "q(" << i << ", " << word << "): " << this->getStateValue(i, word) << std::endl;
         }
     }
 
-    Equations::~Equations() {
+    SNN::~SNN() {
 
     }
 }

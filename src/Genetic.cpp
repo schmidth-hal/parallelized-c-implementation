@@ -24,7 +24,7 @@ namespace genitor2 {
 
         population.reserve(config.popSize);
         for (int i = 0; i < config.popSize; i++) {
-            population.push_back(Individual(Equations(i, config), -1));
+            population.push_back(Individual(SNN(i, config), -1));
         }
         idNextIndividual = population.size();
 

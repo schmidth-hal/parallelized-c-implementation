@@ -11,7 +11,7 @@ namespace genitor2 {
     // ToDo: add here functions definition. Realization of functions should be in equations.cpp
 
     // Implements a population member (SNN) for the Genitor algorithm.
-    class Equations {
+    class SNN {
 
     protected:
         const Semiring* semiring;
@@ -27,7 +27,7 @@ namespace genitor2 {
         torch::Tensor linear;
 
 
-        Equations(int id, const Config &config);
+        SNN(int id, const Config &config);
 
         //doesnt return array but overwrittes data on pointer
         static void convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &array);
@@ -75,7 +75,7 @@ namespace genitor2 {
 
         void printStatesAfter(const std::string &word);
 
-        ~Equations();
+        ~SNN();
     };
 
 }
