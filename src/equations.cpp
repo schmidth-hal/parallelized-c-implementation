@@ -20,9 +20,6 @@ namespace genitor2 {
         : id(id)
         , size(_config.nnSize)
         , alphabet(_config.alphabet)
-        //, trainingData(_config.trainingData)
-        //, convertedData(_config.convertedData)
-        //, testData(_config.testData)
     {
         binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;
@@ -190,21 +187,6 @@ namespace genitor2 {
     }
 
     /**
-    * Set the series to the given series.
-    * @param series the function to be used as the series
-    * */
-    //void Equations::setSeries(const std::vector<float> &series) {
-    //    testData = series;
-    //}
-
-    /**
-    * @return the series
-    * */
-    //std::vector<float> Equations::getSeries() {
-    //    return testData;
-    //}
-
-    /**
     * Set the core size of the corresponding SNN.
     * @param stateNum the desired size. Must be > 0, otherwise set size to 1.
     * */
@@ -227,12 +209,6 @@ namespace genitor2 {
     std::vector<char> Equations::getAlphabet() {
         return alphabet;
     }
-
-    // Set the training data.
-    // @param set a table containing the words to be used as input for the series to generate the training data
-    //void Equations::setTrainingsData(const std::vector<std::string> &set) {
-    //    trainingData = set;
-    //}
 
     // Compute the value of state neuron i after processing a word.
     // @param i the neuron corresponding to state i

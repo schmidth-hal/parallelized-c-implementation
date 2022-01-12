@@ -15,19 +15,17 @@ namespace genitor2 {
 
     protected:
         const Semiring* semiring;
-
-    public:
-        int id;
         std::vector<char> alphabet;
-        //std::vector<std::string> trainingData;
-        //std::vector<std::string> convertedData;
-        //std::vector<float> testData;
-        torch::Tensor weights;
-        torch::Tensor binary;
-        torch::Tensor linear;
         int size;
         int binaryLength;
         int maxNum;
+
+    public:
+        int id;
+        torch::Tensor weights;
+        torch::Tensor binary;
+        torch::Tensor linear;
+
 
         Equations(int id, const Config &config);
 
@@ -51,10 +49,6 @@ namespace genitor2 {
 
         void setWeightsFromLinear();
 
-        //void setSeries(const std::vector<float> &series);
-
-        //std::vector<float> getSeries();
-
         void setNumberOfStates(int stateNum);
 
         int getNumberOfStates();
@@ -62,8 +56,6 @@ namespace genitor2 {
         void setAlphabet(const std::vector<char> &sigma);
 
         std::vector<char> getAlphabet();
-
-        //void setTrainingsData(const std::vector<std::string> &set);
 
         double getStateValue(int i, const std::string &word);
 
