@@ -13,6 +13,9 @@ namespace genitor2 {
     // Implements a population member (SNN) for the Genitor algorithm.
     class Equations {
 
+    protected:
+        const Semiring* semiring;
+
     public:
         int id;
         std::vector<char> alphabet;
@@ -34,7 +37,7 @@ namespace genitor2 {
         void convertToDecimal();
         void convertToBinary();
 
-        void setSemiring(Semiring s);
+        void setSemiring(Semiring* s);
 
         torch::Tensor randomMatrix(int alphabet, int min, int max, int n);
 

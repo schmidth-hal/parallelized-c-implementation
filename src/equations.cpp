@@ -8,12 +8,6 @@
 
 namespace genitor2 {
 
-    int64_t addition(int64_t x, int64_t y) { return x + y; }
-
-    int64_t max(int64_t x, int64_t y) { return (x > y) ? x : y; }
-
-    Semiring *semiring = new Semiring(INT32_MIN, 0, max, addition, NULL, NULL);
-
     /**
     * Constructor for Equations objects
     * @param id an id only used for test purposes which should be setup by the calling instance to make sure it is unique
@@ -47,6 +41,14 @@ namespace genitor2 {
             }
         }
         binary = torch::tensor(tempBinary, torch::kByte);
+        
+        semiring = mSemiringSelector.getSemiring(_config.semiring);
+        if (nullptr == semiring)
+        {
+            std::cout << "Error! Semiring is not found: " << _config.semiring 
+                << ". Will be used " << mSemiringSelector.getSemiringName(SemiringSelector::SemiringType::classic) << std::endl;
+            semiring = mSemiringSelector.getSemiring(SemiringSelector::SemiringType::classic);
+        }
     }
 
     /**
@@ -119,8 +121,8 @@ namespace genitor2 {
     * Set the semiring to s.
     * @param s the semiring to be used
     * */
-    void Equations::setSemiring(Semiring s) {
-        *semiring = s;
+    void Equations::setSemiring(Semiring* s) {
+        semiring = s;
     }
 
     /**

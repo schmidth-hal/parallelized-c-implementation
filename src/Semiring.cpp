@@ -50,7 +50,7 @@ namespace genitor2 {
      * @param y torch tensor
      * @return torch tensor
      */
-    torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) {
+    torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) const {
 
         int dimX = x.size(0);
         int dimY = y.size(1);
