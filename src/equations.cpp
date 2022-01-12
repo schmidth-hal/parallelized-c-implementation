@@ -2,13 +2,9 @@
 #include <cmath>
 #include <torch/torch.h>
 #include <iostream>
-#include <fstream>
-#include <cstdio>
-#include <memory>
 #include <stdexcept>
 #include <string>
 #include <cstring>
-#include <array>
 
 namespace genitor2 {
 

@@ -25,10 +25,10 @@ namespace genitor2 {
         population.reserve(config.popSize);
         for (int i = 0; i < config.popSize; i++) {
             population.push_back(Individual(Equations(i, config), -1));
-            population.back().updateFitness(config.convertedData, config.testData);
         }
         idNextIndividual = population.size();
-        rank();
+
+        rank(); // initial ranking should update the fitness values of all individuals
     }
 
 
@@ -50,13 +50,19 @@ namespace genitor2 {
     }
 
 
-    /** //TODO: move return
+    /**
      * Rank the individuals by computing the error and corresponding permutation table.
      * The squared error is used to determine fitness, i.e. we rank by "smallest" error
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
     void Genetic::rank() {
+        // update the fitness value of all individuals that are not valid anymore
+        for(auto& indiv: population) {
+            if(!indiv.valid){
+                indiv.updateFitness(config.convertedData, config.testData);
+            }
+        }
         // compute ordering min to max
         std::sort(population.begin(), population.end(), [](const auto& first, const auto& second)
             {
@@ -75,6 +81,7 @@ namespace genitor2 {
      */
     void Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
         int recombs = config.popSize / 2;
+
         auto startingTime = std::chrono::steady_clock::now();
         //float previousError = population[ranking[0]]->squaredError();
         //int countStagnation = 0; // if too many iterations without improvement, increase mutation rate
@@ -112,11 +119,11 @@ namespace genitor2 {
                 offspring[j] = crossingOver(population[q1].nn.binary, population[q2].nn.binary, rand,
                                             crossoverLength);
             }
-            int k = 1;
-            for (int j = config.popSize - 1; j > config.popSize - recombs; j--) {
+            int k = 0;
+            for (int j = config.popSize - 1; j >= config.popSize - recombs; j--) {
                 population[j].nn.binary = offspring[k];
                 population[j].nn.id = idNextIndividual++;
-                population[j].updateFitness(config.convertedData, config.testData);
+                population[j].invalidateFitness();
                 k = k + 1;
             }
 
@@ -130,6 +137,7 @@ namespace genitor2 {
                 break;
             } else if (population.front().fitness <= 5 && directedMutation) {
                 mutateDirected(population[0], 1);
+                rank();
             }
 
             if ((i + 1) % printStep == 0) {
@@ -322,7 +330,6 @@ namespace genitor2 {
             }
         }
         target->nn.convertToBinary();
-        rank();
     }
 
 
@@ -333,6 +340,15 @@ namespace genitor2 {
     */
     Genetic::Individual Genetic::final() const {
         return population[0];
+    }
+
+    /**
+     * invalidate the fitness values of all the individuals in the population
+     */
+    void Genetic:: invalidateAllFitnessValues(){
+        for(auto& indiv: population) {
+                indiv.invalidateFitness();
+        }
     }
 
 }//namespace

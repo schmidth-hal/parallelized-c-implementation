@@ -21,16 +21,23 @@ namespace genitor2 {
         struct Individual {
             Equations nn;
             float fitness;
+            bool valid;
             Individual(const Equations& _nn, float _fitness)
                 : nn(_nn)
                 , fitness(_fitness)
+                , valid(false)
             {};
 
             void updateFitness(const std::vector<std::string>& convertedData, const std::vector<float>& testData)
             {
                 nn.convertToDecimal();
                 fitness = nn.squaredError(convertedData, testData);
+                valid = true;
             };
+
+            void invalidateFitness(){
+                valid = false;
+            }
         };
 
         Genetic(const Config &config);
@@ -54,6 +61,8 @@ namespace genitor2 {
         static int hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2);
 
         torch::Tensor mutate(const torch::Tensor &tensor, int numMutations) const;
+
+        void invalidateAllFitnessValues();
 
 
     protected:
