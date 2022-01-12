@@ -340,39 +340,30 @@ namespace genitor2 {
 
 
     std::string exec(const char *cmd) {
-        //std::array<char, 128> buffer;
-        //std::string result;
-        //std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"),
-        //                                              pclose);//Replace popen and pclose with _popen and _pclose for Windows.
-        //if (!pipe) {
-        //    throw std::runtime_error("popen() failed!");
-        //}
-        //while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
-        //    result += buffer.data();
-        //}
-        //return result;
-        std::ifstream file(cmd);
-        if (!file) {
-            throw std::runtime_error("exec: Error! Can't open file!");
+        std::array<char, 128> buffer;
+        std::string result;
+#ifdef _WIN32
+        std::unique_ptr<FILE, decltype(&_pclose)> pipe(_popen(cmd, "r"),
+                                                      _pclose);
+#else
+        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"),
+            pclose);
+#endif
+        if (!pipe) {
+            throw std::runtime_error("popen() failed!");
         }
-        std::stringstream file_data;
-        file_data << file.rdbuf();
-        return file_data.str();
+        while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
+            result += buffer.data();
+        }
+        return result;
     }
-
-    const char *cmd;
 
     // Export automaton to a *.gv file and produce a png file with the drawn automaton
     //@name the file name as string (without extension)
     void Equations::drawAutomaton(const std::string &name) {
         this->exportAutomatonToFile(name);
-        std::string cmd_str = "dot -Tpng " + name + ".gv -o " + name + ".png";
-        cmd_str.length();
-        cmd = new char[cmd_str.length() + 1];
-        char *cmd_tmp = new char[cmd_str.length() + 1];
-        std::strcpy(cmd_tmp, cmd_str.c_str());
-        cmd = cmd_tmp;
-        exec(cmd);
+        std::string cmd = "dot -Tpng " + name + ".gv -o " + name + ".png";
+        exec(cmd.c_str());
     }
 
     // Print values of the states (nodes) after processing a word
