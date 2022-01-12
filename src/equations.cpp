@@ -10,10 +10,7 @@ namespace genitor2 {
 
     int64_t addition(int64_t x, int64_t y) { return x + y; }
 
-    int64_t max(int64_t x, int64_t y) {
-        if (x > y) { return x; }
-        else { return y; }
-    }
+    int64_t max(int64_t x, int64_t y) { return (x > y) ? x : y; }
 
     Semiring *semiring = new Semiring(INT32_MIN, 0, max, addition, NULL, NULL);
 
