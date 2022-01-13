@@ -11,12 +11,12 @@ const std::string help("Arguments usage:\n"
                        "\t(required) --crossover <int> : set crossover length\n"
                        "\t(optional) --static : enable static parent statistic. If not set, dynamic is used.\n"
                        "\t(optional) --directed : enable directed mutation.\n"
-                       "\t(optional) --output :  path to output .gv file for automaton(inc. filename without extension)\n"
+                       "\t(optional) --output :  name of output .gv file for automaton(exc. file path, inc. filename without extension)\n"
                        "\t(optional) --draw : draw exported automaton to .png file. Works only with --output arg\n");
 
 const std::string example("Example:\n"
-                          "\t(Windows): GenitorII.exe --config /path/to/serialized-c-implementation/data/config.json --epochs 1000 --crossover 2 --static --directed --output path/to/output/automaton --draw\n"
-                          "\t(Linux): GenitorII --config /path/to/serialized-c-implementation/data/config.json --epochs 1000 --crossover 2 --static --directed --output path/to/output/automaton --draw\n");
+                          "\t(Windows): GenitorII.exe --config /path/to/serialized-c-implementation/data/config.json --epochs 1000 --crossover 2 --static --directed --output automaton --draw\n"
+                          "\t(Linux): GenitorII --config /path/to/serialized-c-implementation/data/config.json --epochs 1000 --crossover 2 --static --directed --output automaton --draw\n");
 
 int main(int argc, char* argv[])
 {

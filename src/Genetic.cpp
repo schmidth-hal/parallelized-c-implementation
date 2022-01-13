@@ -107,7 +107,7 @@ namespace genitor2 {
             for (int j = 0; j < recombs; j++) {
 
                 if (chooseParentStatic) {
-                    q1 = q1 + 2;
+                    q1 += 2;
                     q2 = q1 + 1;
                 } else {
                     std::tuple<int, int> q(chooseParents(alreadyUsed));
