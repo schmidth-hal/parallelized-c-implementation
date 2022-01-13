@@ -1,4 +1,4 @@
-# Serialized C++ Implementation
+# Parallelized C++ Implementation
 
 # Installation
 
