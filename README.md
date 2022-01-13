@@ -1,4 +1,4 @@
-# Unserialized C++ Implementation
+# Serialized C++ Implementation
 
 # Installation
 
