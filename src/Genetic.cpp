@@ -102,7 +102,7 @@ namespace genitor2 {
                 crossoverLength = this->crossoverLength(population.front().fitness);
 
             torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
-            int q1 = -1, q2 = -1;
+            int q1 = -2, q2 = -2;
             std::vector<bool> alreadyUsed(config.popSize, false);
             for (int j = 0; j < recombs; j++) {
 

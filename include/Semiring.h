@@ -64,7 +64,7 @@ namespace genitor2 {
     class SemiringSelector
     {
     public:
-        const enum SemiringType { unknown = -1, classic, tropical };
+        enum SemiringType { unknown = -1, classic, tropical };
 
     private:
         const std::map<SemiringType, Semiring> semirings = {
