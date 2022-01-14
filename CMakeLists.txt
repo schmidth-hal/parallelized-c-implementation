@@ -1,13 +1,15 @@
 cmake_minimum_required(VERSION 3.0 FATAL_ERROR)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-project (GenitorII)
+set(CMAKE_CUDA_ARCHITECTURES sm_61)     # sm_61 = gtx1070
+project (GenitorII LANGUAGES CXX CUDA)
 
 set( GENITOR2_SRC
     src/main.cpp
     src/Genetic.cpp
     src/SNN.cpp
     src/Semiring.cpp
+    src/tensormult.cu
     )
 
 set( GENITOR2_HEADERS

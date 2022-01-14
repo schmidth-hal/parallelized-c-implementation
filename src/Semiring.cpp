@@ -1,4 +1,5 @@
 #include "Semiring.h"
+#include "src/tensormult.cu"
 
 namespace genitor2 {
     /**
@@ -51,26 +52,7 @@ namespace genitor2 {
      * @return torch tensor
      */
     torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) const {
-
-        int dimX = x.size(0);
-        int dimY = y.size(1);
-        torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
-        int64_t sum, temp;
-        for (size_t i = 0; i < dimX; i++)
-        {
-            for (size_t j = 0; j < dimY; j++)
-            {
-                sum = this->zero;
-                for (size_t k = 0; k < x.size(1); k++)
-                {
-                    temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
-                    sum = this->add(sum, temp);
-                }
-                res[i][j] = sum;
-            }
-        }
-
-        return res;
+        return tensormult_tiled(x, y, this->add, this->mult);
     };
 
     /**
