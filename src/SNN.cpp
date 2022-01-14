@@ -317,8 +317,8 @@ namespace genitor2 {
         myFile.open(name + ".gv");
         myFile << "digraph " << name << " {\n\trankdir=LR\n\tl -> q1 [label=\"" << semiring->one << "\"];\n";
         std::string label = "";
-        for (int j = 1; j < this->size; j++) {
-            for (int k = 1; k < this->size; k++) {
+        for (int j = 0; j < this->size; j++) {
+            for (int k = 0; k < this->size; k++) {
                 label = "";
                 for (int i = 0; i < this->alphabet.size(); i++) {
                     if ((this->weights[i][j][k].item<double>() != semiring->zero) ||
