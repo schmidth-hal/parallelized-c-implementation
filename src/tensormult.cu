@@ -1,3 +1,4 @@
+#include "cuda_helper.cuh"
 
 class NotImplementedException : public std::logic_error
 {
@@ -29,13 +30,44 @@ torch::Tensor tensormult_cuda(torch::Tensor x, torch::Tensor y,
 
     // TODO memory handling
     torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
+    int64_t* h_matrix_a = 0;
+    int64_t* h_matrix_b = 0;
+    int64_t* h_matrix_c = 0;
+
+    int64_t* d_matrix_a = 0;
+    int64_t* d_matrix_b = 0;
+    int64_t* d_matrix_c = 0;
     
+    //first conversion of tensor to array
+    h_matrix_a = x.data<int64_t>();
+    h_matrix_b = y.data<int64_t>();
+
+    //now we allocate some space
+    std::size_t x_size = x.sizes()[0]*x.sizes()[1]*x.sizes()[2]*sizeof(int64_t);
+    std::size_t y_size = y.sizes()[0]*y.sizes()[1]*y.sizes()[2]*sizeof(int64_t);
+    std::size_t c_size = y_size;//only true by equal sized and quadratic
+    check_cuda(cudaMalloc(&d_matrix_a, x_size));
+    check_cuda(cudaMalloc(&d_matrix_b, y_size));
+    check_cuda(cudaMalloc(&d_matrix_c, x.sizes()[0]*y.sizes()[1]*y.sizes()[2]*sizeof(int64_t)));//?!
+
+    //now transfer from host to device
+    check_cuda(cudaMemcpy(d_matrix_a, h_matrix_a, x_size, cudaMemcpyHostToDevice))
+    check_cuda(cudaMemcpy(d_matrix_b, h_matrix_b, y_size, cudaMemcpyHostToDevice))
 
     int width = x.size(0);
     if (width != y.size(1))
         throw NotImplementedException("Only square matrixes are supported currently.");
 
-    tensormult_tiled<tilewidth, int64_t><<<blocks_i, blocksize>>>(res, x, y, width, addition, multiplication);
+    tensormult_tiled<tilewidth, int64_t><<<blocks_i, blocksize>>>
+      (d_matrix_c, d_matrix_a, d_matrix_a, width, addition, multiplication);
+
+    //TODO Synchronize and get c
+    check_cuda(cudaDeviceSynchronize());
+    check_cuda(cudaMemcpy(h_matrix_c, d_matrix_c, c_size, cudaMemcpyDeviceToHost));
+
+    //TODO: convert d_matrix_c back to tensor res
+    auto options = torch::TensorOptions().dtype(torch::kInt64);//.device(torch::kCUDA, 1);
+    res = torch::from_blob(h_matrix_c, {dimX, dimY}, options);
 
     return res;
 }
