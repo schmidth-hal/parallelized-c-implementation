@@ -70,9 +70,9 @@ torch::Tensor tensormult_cuda(torch::Tensor x, torch::Tensor y,
     res = torch::from_blob(h_matrix_c, {dimX, dimY}, options);
 
     //Free Space
-    CHECK_CUDA(cudaFree(d_matrix_a));
-    CHECK_CUDA(cudaFree(d_matrix_b));
-    CHECK_CUDA(cudaFree(d_matrix_c));
+    check_cuda(cudaFree(d_matrix_a));
+    check_cuda(cudaFree(d_matrix_b));
+    check_cuda(cudaFree(d_matrix_c));
     delete[] h_matrix_a;
     delete[] h_matrix_b;
     delete[] h_matrix_c;
