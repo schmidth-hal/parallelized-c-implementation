@@ -5,6 +5,7 @@
 #include <map>
 
 #include <torch/torch.h>
+#include "tensormult.cuh"
 
 namespace genitor2 {
     /**

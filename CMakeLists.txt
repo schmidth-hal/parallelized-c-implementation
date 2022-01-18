@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.0 FATAL_ERROR)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CUDA_ARCHITECTURES sm_61)     # sm_61 = gtx1070
+set(CMAKE_CUDA_ARCHITECTURES 61)     # sm_61 = gtx1070
 project (GenitorII LANGUAGES CXX CUDA)
 
 set( GENITOR2_SRC
@@ -18,6 +18,8 @@ set( GENITOR2_HEADERS
      include/Semiring.h
      include/Config.h
      include/nlohmann/json.hpp
+     include/tensormult.cuh
+     include/cuda_helper.cuh
     )
 cmake_policy(SET CMP0054 NEW)
 add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )

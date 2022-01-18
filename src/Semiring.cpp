@@ -1,5 +1,4 @@
 #include "Semiring.h"
-#include "src/tensormult.cu"
 
 namespace genitor2 {
     /**
@@ -52,7 +51,7 @@ namespace genitor2 {
      * @return torch tensor
      */
     torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) const {
-        return tensormult_tiled(x, y, this->add, this->mult);
+        return tensormult_cuda(x, y, this->add, this->mult);
     };
 
     /**

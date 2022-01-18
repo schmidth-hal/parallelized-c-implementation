@@ -1,11 +1,11 @@
-#ifndef CUDA_HELPER_HPP_
-#define CUDA_HELPER_HPP_
+#ifndef CUDA_HELPER_HPP
+#define CUDA_HELPER_HPP
 
 #include <cuda_runtime.h>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
-#include <chrono>
+//#include <chrono>
 #include <iomanip>
 
 #ifndef CUDA_DISABLE_ERROR_CHECKING
@@ -14,7 +14,7 @@
 #else
 #define CHECK_CUDA(ans) {}
 #define CHECK_LAST(msg) {}
-#endif
+#endif //CUDA_DISABLE_ERROR_CHECKING
 
 inline
 void throw_error(int code,
@@ -98,7 +98,7 @@ std::stringstream getCUDADeviceInformations(int dev, const char* sep="\n") {
     ;
   return info;
 }
-
+/*
 std::stringstream listCudaDevices() {
   std::stringstream info;
   int nrdev = 0;
@@ -108,11 +108,11 @@ std::stringstream listCudaDevices() {
   for(int i=0; i<nrdev; ++i)
     info << "ID," << i << "," << getCUDADeviceInformations(i,",").str() << std::endl;
   return info;
-}
+}*/
 
 
 /** CPU Wall timer
- */
+ *
 struct TimerCPU {
   using clock = std::chrono::high_resolution_clock;
 
@@ -127,6 +127,6 @@ struct TimerCPU {
     auto diff = clock::now() - start;
     return (time = std::chrono::duration<double, std::milli> (diff).count());
   }
-};
+};*/
 
-#endif
+#endif // CUDA_HELPER_HPP
