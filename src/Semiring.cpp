@@ -45,14 +45,48 @@ namespace genitor2 {
     };
 
     /**
-     * @brief Custom tensormult - Looks like a Matrix-Multiplication with custom addition and multiplication
+     * @brief Custom tensormult - a Matrix-Multiplication with custom addition and multiplication
      *
      * @param x torch tensor
      * @param y torch tensor
      * @return torch tensor
      */
     torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) const {
-        return tensormult_cuda(x, y, this->add, this->mult);
+        if (x.size(0) * x.size(1) < 16 && y.size(0) * y.size(1) < 16)
+            return this->tensormult_cpu(x, y);
+        else
+            return tensormult_cuda(x, y, this->add, this->mult);
+    };
+
+    /**
+     * @brief Custom tensormult - a Matrix-Multiplication with custom addition and multiplication
+     * is called for matrixes with less than 16 elements
+     *
+     * @param x torch tensor
+     * @param y torch tensor
+     * @return torch tensor
+     */
+    torch::Tensor Semiring::tensormult_cpu(torch::Tensor x, torch::Tensor y) const {
+        int dimX = x.size(0);
+        int dimY = y.size(1);
+        torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
+        int64_t sum, temp;
+        for (size_t i = 0; i < dimX; i++)
+        {
+            for (size_t j = 0; j < dimY; j++)
+            {
+                sum = this->zero;
+                for (size_t k = 0; k < x.size(1); k++)
+                {
+                    temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
+                    sum = this->add(sum, temp);
+                }
+                res[i][j] = sum;
+            }
+        }
+
+        return res;
+
     };
 
     /**

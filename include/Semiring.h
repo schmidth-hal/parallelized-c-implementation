@@ -26,6 +26,8 @@ namespace genitor2 {
     private:
         bool completeSemiring;
 
+        torch::Tensor tensormult_cpu(torch::Tensor x, torch::Tensor y) const;
+
     public:
         int64_t (*closure)(int64_t, int64_t);
 
