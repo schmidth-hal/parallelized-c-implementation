@@ -1,12 +1,16 @@
 #include "tensormult.cuh"
 
+void init_cuda() {
+    CHECK_CUDA(cudaDeviceReset());
+}
+
+void end_cuda() {
+    CHECK_CUDA(cudaDeviceReset());
+}
+
 
 torch::Tensor tensormult_cuda(torch::Tensor x, torch::Tensor y, 
     int64_t (*addition)(int64_t, int64_t), int64_t (*multiplication)(int64_t, int64_t)) {
-
-    int width = x.size(0);
-    //if (width != y.size(1))
-        //throw NotImplementedException("Only square matrixes are supported currently.");
 
     // TODO: choose parameters
     const int Ttilewidth = 32;
@@ -21,7 +25,7 @@ torch::Tensor tensormult_cuda(torch::Tensor x, torch::Tensor y,
 
     dim3 blocksize(Tblocksize, Tblocksize);
     dim3 blocks_i(sqrtNumSMs, sqrtNumSMs);
-    dim3 blocks_n((width-1)/Tblocksize+1, (width-1)/Tblocksize+1);
+    dim3 blocks_n((x.size(0)-1)/Tblocksize+1, (y.size(1)-1)/Tblocksize+1);
     // due to square 2D sqrt is needed: sqrt(blocksPerSM) * sqrt(blocksPerSM) = blocksPerSM
     blocks_i.x = std::floor(std::sqrt(static_cast<double>(blocksPerSM))*blocks_i.x+0.5);
     blocks_i.y = std::floor(std::sqrt(static_cast<double>(blocksPerSM))*blocks_i.y+0.5);
@@ -44,14 +48,15 @@ torch::Tensor tensormult_cuda(torch::Tensor x, torch::Tensor y,
     //first conversion of tensor to array
     h_matrix_a = x.data<int64_t>();
     h_matrix_b = y.data<int64_t>();
+    h_matrix_c = new int64_t[x.size(0)*y.size(1)];
 
     //now we allocate some space
-    std::size_t x_size = x.sizes()[0]*x.sizes()[1]*x.sizes()[2]*sizeof(int64_t);
-    std::size_t y_size = y.sizes()[0]*y.sizes()[1]*y.sizes()[2]*sizeof(int64_t);
-    std::size_t c_size = y_size;//only true by equal sized and quadratic
+    std::size_t x_size = x.size(0)*x.size(1)*sizeof(int64_t);
+    std::size_t y_size = y.size(0)*y.size(1)*sizeof(int64_t);
+    std::size_t c_size = x.size(0)*y.size(1)*sizeof(int64_t);//only true by equal sized and quadratic
     CHECK_CUDA(cudaMalloc(&d_matrix_a, x_size));
     CHECK_CUDA(cudaMalloc(&d_matrix_b, y_size));
-    CHECK_CUDA(cudaMalloc(&d_matrix_c, x.sizes()[0]*y.sizes()[1]*y.sizes()[2]*sizeof(int64_t)));//?!
+    CHECK_CUDA(cudaMalloc(&d_matrix_c, c_size));
 
     //now transfer from host to device
     CHECK_CUDA(cudaMemcpy(d_matrix_a, h_matrix_a, x_size, cudaMemcpyHostToDevice));
@@ -60,7 +65,8 @@ torch::Tensor tensormult_cuda(torch::Tensor x, torch::Tensor y,
     //matmul_tiled<Ttilewidth, int64_t><<<blocks_i, blocksize>>>
     //  (d_matrix_c, d_matrix_a, d_matrix_a, width, addition, multiplication);
     matmul_simple<int64_t><<<blocks_i, blocksize>>>
-      (d_matrix_c, d_matrix_a, d_matrix_a, width, addition, multiplication);
+      (d_matrix_c, d_matrix_a, d_matrix_a, x.size(0), x.size(1), y.size(1), addition, multiplication);
+    CHECK_LAST("mamtmul_simple kernel");
 
     //TODO Synchronize and get c
     CHECK_CUDA(cudaDeviceSynchronize());
@@ -94,24 +100,26 @@ __global__
 void matmul_simple(T * const c,
                    T const * const a,
                    T const * const b,
-                   const int width,
+                   const int width_a_x,
+                   const int width_a_y,
+                   const int width_b_y,
                    T (*addition) (T, T),
                    T (*multiplication) (T,T)
                   ) {
 
   for (int row = threadIdx.y + blockIdx.y * blockDim.y;
-       row < width;
+       row < width_a_x;
        row += blockDim.y * gridDim.y) {
     for (int col = threadIdx.x + blockIdx.x * blockDim.x;
-         col < width;
+         col < width_b_y;
          col += blockDim.x * gridDim.x) {
-      T result = 0;
-      T tmp = 0;
-      for (int k = 0; k < width; k++) {
-        tmp = multiplication(a[row * width + k], b[k * width + col]);
-        result = addition(result, tmp);
-      }
-      c[row * width + col] = result;
+        T result = 0;
+        T tmp = 0;
+        for (int k = 0; k < width_a_y; k++) {
+            tmp = multiplication(a[row * width_a_x + k], b[k * width_a_y + col]);
+            result = addition(result, tmp);
+        }
+        c[row * width_a_x + col] = result;
     }
   }
 }
@@ -155,28 +163,28 @@ __global__ void matmul_tiled(T * const c,
          col < width;
          col += blockDim.x * gridDim.x) {
 
-      T result = 0, tmp = 0;
+        T result = 0, tmp = 0;
 
-      // Loop over tiles of input in phases
-      for (int p = 0; p < nr_tiles_x; p++) {
-        // Collaboratively load tiles into shared memory
-        s_a[threadIdx.y][threadIdx.x] = a[row*width + (p*Tilewidth + threadIdx.x)];
-        s_b[threadIdx.y][threadIdx.x] = b[(p*Tilewidth + threadIdx.y)*width + col];
+        // Loop over tiles of input in phases
+        for (int p = 0; p < nr_tiles_x; p++) {
+            // Collaboratively load tiles into shared memory
+            s_a[threadIdx.y][threadIdx.x] = a[row*width + (p*Tilewidth + threadIdx.x)];
+            s_b[threadIdx.y][threadIdx.x] = b[(p*Tilewidth + threadIdx.y)*width + col];
 
-        // Wait until all data is loaded before allowing any threads in the block to continue
-        __syncthreads();
+            // Wait until all data is loaded before allowing any threads in the block to continue
+            __syncthreads();
 
-        // Dot product between row of s_a and column of s_b
-        for (int ti = 0; ti < Tilewidth; ti++) {
-          tmp = multiplication(s_a[threadIdx.y][ti], s_b[ti][threadIdx.x]);
-          result = addition(result, tmp);
+            // Dot product between row of s_a and column of s_b
+            for (int ti = 0; ti < Tilewidth; ti++) {
+                tmp = multiplication(s_a[threadIdx.y][ti], s_b[ti][threadIdx.x]);
+                result = addition(result, tmp);
+            }
+
+            // Wait until all calculations are finished before allowing any threads in the block to continue
+            __syncthreads();
         }
-
-        // Wait until all calculations are finished before allowing any threads in the block to continue
-        __syncthreads();
-      }
-      // Write result
-      c[row * width + col] = result;
+        // Write result
+        c[row * width + col] = result;
     } // col
   } // row
 }

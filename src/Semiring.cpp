@@ -28,7 +28,7 @@ namespace genitor2 {
         } else {
             completeSemiring = false;
         }
-
+        init_cuda();
         // TODO setmetatable(self, Semiring) -- what is this???
     };
 
@@ -41,6 +41,7 @@ namespace genitor2 {
         free(mult);
         free(closure);
         free(extension);*/
+        end_cuda();
     };
 
     /**

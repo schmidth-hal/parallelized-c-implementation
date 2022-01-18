@@ -56,11 +56,11 @@ namespace genitor2 {
 
         std::vector<char> getAlphabet();
 
-        double getStateValue(int i, const std::string &word);
+        int64_t getStateValue(int i, const std::string &word);
 
         int lookUpSymbolIndex(char symbol);
 
-        double forward(const std::string &word); //not sure
+        int64_t forward(const std::string &word); //not sure
 
         float squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData);
 

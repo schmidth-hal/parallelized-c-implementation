@@ -214,8 +214,8 @@ namespace genitor2 {
     // @param i the neuron corresponding to state i
     // @param word a string
     // @return the value of state i after processing word
-    double SNN::getStateValue(int i, const std::string &word) {
-        double stateVal = 0;
+    int64_t SNN::getStateValue(int i, const std::string &word) {
+        int64_t stateVal = 0;
         if (word.empty()) {
             if (i == 1) { // if true then "and" returns second part aka semiring->one
                 //if in addition semiring->one is true then "or" rewturns that
@@ -224,14 +224,14 @@ namespace genitor2 {
                 else { stateVal = semiring->zero; } //else "or" returns semiring->zero
             } else { stateVal = (i == 1); }//if i==1 is false then and would return it as proof why "and" fails
         } else if (word.length() == 1) {
-            stateVal = this->weights[this->lookUpSymbolIndex(word[0])][1][i].item<double>();
+            stateVal = this->weights[this->lookUpSymbolIndex(word[0])][1][i].item<int64_t>();
         } else {
             std::string stem = word.substr(0, word.length() - 2);
             char suffix = word[word.length() - 1];
             if (0 < i && i <= this->size) {
                 for (int j = 0; j < this->size; j++) {
                     stateVal = semiring->add(stateVal, semiring->mult(
-                            this->weights[this->lookUpSymbolIndex(suffix)][j][i].item<double>(),
+                            this->weights[this->lookUpSymbolIndex(suffix)][j][i].item<int64_t>(),
                             this->getStateValue(j, stem)));
                 }
             }
@@ -255,7 +255,7 @@ namespace genitor2 {
     // Performs a forward pass and returns the output of the neural net, asssuming it is normalised.
     // @param word the word to perform the forward pass for
     // @return the value after performing a forward pass on input word
-    double SNN::forward(const std::string &word) {
+    int64_t SNN::forward(const std::string &word) {
         long length = (long) word.length();
         torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
         // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
@@ -269,15 +269,15 @@ namespace genitor2 {
             states[t] = (semiring->tensormult(states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1),
                                               this->weights[word[t - 1]])).view(this->size);
         }
-        return states[word.length()][this->size - 1].item<double>();
+        return states[word.length()][this->size - 1].item<int64_t>();
     }
 
     // Compute the mean squared error of the net for the entire training data.
     //@return the MSE for the current training data
     float SNN::squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData) {
-        double sum = 0;
+        int64_t sum = 0;
         for (int i = 0; i < convertedData.size(); i++) {
-            double err = (testData[i] - forward(convertedData[i]));
+            int64_t err = (testData[i] - forward(convertedData[i]));
             sum += err * err;
         }
         return sum / convertedData.size();
@@ -321,10 +321,10 @@ namespace genitor2 {
             for (int k = 0; k < this->size; k++) {
                 label = "";
                 for (int i = 0; i < this->alphabet.size(); i++) {
-                    if ((this->weights[i][j][k].item<double>() != semiring->zero) ||
-                        (semiring->zero == INT32_MIN && this->weights[i][j][k].item<double>() < -1000000000)) {
+                    if ((this->weights[i][j][k].item<int64_t>() != semiring->zero) ||
+                        (semiring->zero == INT32_MIN && this->weights[i][j][k].item<int64_t>() < -1000000000)) {
                         label = label + this->alphabet[i] + "/" +
-                                std::to_string(this->weights[i][j][k].item<double>()) + "\n";
+                                std::to_string(this->weights[i][j][k].item<int64_t>()) + "\n";
                     }
 
                 }
