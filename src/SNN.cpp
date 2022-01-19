@@ -5,6 +5,7 @@
 #include <torch/torch.h>
 
 #include "SNN.h"
+#include "SemiringType.h"
 
 namespace genitor2 {
 
@@ -43,8 +44,8 @@ namespace genitor2 {
         if (nullptr == semiring)
         {
             std::cout << "Error! Semiring is not found: " << _config.semiring 
-                << ". Will be used " << mSemiringSelector.getSemiringName(SemiringSelector::SemiringType::classic) << std::endl;
-            semiring = mSemiringSelector.getSemiring(SemiringSelector::SemiringType::classic);
+                << ". Will be used " << mSemiringSelector.getSemiringName(SemiringType::classic) << std::endl;
+            semiring = mSemiringSelector.getSemiring(SemiringType::classic);
         }
     }
 

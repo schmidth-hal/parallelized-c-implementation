@@ -1,4 +1,5 @@
 #include "Semiring.h"
+#include "SemiringType.h"
 
 namespace genitor2 {
     /**
@@ -15,13 +16,14 @@ namespace genitor2 {
      */
     Semiring::Semiring(int64_t _zero, int64_t _one, int64_t (*_addition)(int64_t, int64_t),
                        int64_t (*_multiplication)(int64_t, int64_t),
-                       int64_t (*_closure)(int64_t, int64_t), int64_t *_extension)
+                       int64_t (*_closure)(int64_t, int64_t), int64_t *_extension, SemiringType _type)
             :
             zero(_zero),
             one(_one),
             add(_addition),
             mult(_multiplication),
-            extension(_extension) {
+            extension(_extension),
+            type(_type){
         if (_closure != nullptr) {
             closure = _closure;
             completeSemiring = true;
@@ -51,26 +53,29 @@ namespace genitor2 {
      * @return torch tensor
      */
     torch::Tensor Semiring::tensormult(torch::Tensor x, torch::Tensor y) const {
+        if(this->type == SemiringType::classic){ //classic Semiring Multiplication
+            return torch::matmul(x, y);
+        }else{ //tropical Semiring Multiplication
+            int dimX = x.size(0);
+            int dimY = y.size(1);
+            torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
+            int64_t sum, temp;
 
-        int dimX = x.size(0);
-        int dimY = y.size(1);
-        torch::Tensor res = torch::empty({dimX, dimY}, torch::kLong);
-        int64_t sum, temp;
-        for (size_t i = 0; i < dimX; i++)
-        {
-            for (size_t j = 0; j < dimY; j++)
+            for (size_t i = 0; i < dimX; i++)
             {
-                sum = this->zero;
-                for (size_t k = 0; k < x.size(1); k++)
+                for (size_t j = 0; j < dimY; j++)
                 {
-                    temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
-                    sum = this->add(sum, temp);
+                    sum = this->zero;
+                    for (size_t k = 0; k < x.size(1); k++)
+                    {
+                        temp = this->mult(x[i][k].item<int64_t>(), y[k][j].item<int64_t>());
+                        sum = this->add(sum, temp);
+                    }
+                    res[i][j] = sum;
                 }
-                res[i][j] = sum;
             }
+            return res;
         }
-
-        return res;
     };
 
     /**

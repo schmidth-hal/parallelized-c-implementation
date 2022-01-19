@@ -7,6 +7,7 @@
 
 #include "nlohmann/json.hpp"
 #include "Semiring.h"
+#include "SemiringType.h"
 
 namespace genitor2 {
 
@@ -17,13 +18,13 @@ namespace genitor2 {
         std::vector<std::string> trainingData;
         std::vector<std::string> convertedData;
         std::vector<float> testData;
-        SemiringSelector::SemiringType semiring;
+        SemiringType semiring;
         size_t popSize;
         size_t nnSize;
         int min;
         int max;
 
-        Config(int _min, int _max, size_t _popSize, size_t _nnSize, SemiringSelector::SemiringType _semiring = SemiringSelector::SemiringType::classic)
+        Config(int _min, int _max, size_t _popSize, size_t _nnSize, SemiringType _semiring = SemiringType::classic)
             : min(_min)
             , max(_max)
             , popSize(_popSize)
@@ -54,11 +55,11 @@ namespace genitor2 {
             nnSize = json_data["nnSize"];
             semiring = mSemiringSelector.typeFromStr(json_data["Semiring"]);
 
-            if (SemiringSelector::SemiringType::unknown == semiring)
+            if (SemiringType::unknown == semiring)
             {
                 std::cout << "Error! Can't find semiring specified: " << semiring
-                    << ". Used " << mSemiringSelector.getSemiringName(SemiringSelector::SemiringType::classic) << std::endl;
-                semiring = SemiringSelector::SemiringType::classic;
+                    << ". Used " << mSemiringSelector.getSemiringName(SemiringType::classic) << std::endl;
+                semiring = SemiringType::classic;
             }
 
             alphabet.reserve(json_data["alphabet"].size());

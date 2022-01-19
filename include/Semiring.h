@@ -3,6 +3,7 @@
 
 #include <string>
 #include <map>
+#include "SemiringType.h"
 
 #include <torch/torch.h>
 
@@ -37,9 +38,11 @@ namespace genitor2 {
         int64_t zero;
         int64_t one;
 
+        SemiringType type;
+
         Semiring(int64_t _zero, int64_t _one, int64_t (*_addition)(int64_t, int64_t),
                  int64_t (*_multiplication)(int64_t, int64_t),
-                 int64_t (*_closure)(int64_t, int64_t), int64_t *_extension);
+                 int64_t (*_closure)(int64_t, int64_t), int64_t *_extension, SemiringType _type);
 
         // Semiring for natural numbers
         Semiring()
@@ -49,7 +52,8 @@ namespace genitor2 {
                     [](int64_t x, int64_t y) -> int64_t { return x + y; },
                     [](int64_t x, int64_t y) -> int64_t { return x * y; },
                     nullptr,
-                    nullptr
+                    nullptr,
+                    SemiringType::classic
             )
         {};
 
@@ -61,15 +65,17 @@ namespace genitor2 {
                           int64_t *_one);
     };
 
+#include "SemiringType.h"
+
     class SemiringSelector
     {
     public:
-        enum SemiringType { unknown = -1, classic, tropical };
 
     private:
         const std::map<SemiringType, Semiring> semirings = {
                 std::pair<SemiringType, Semiring>(SemiringType::classic,  Semiring()),
-                std::pair<SemiringType, Semiring>(SemiringType::tropical,  Semiring(INT32_MIN, 0, max, addition, NULL, NULL)) };
+                std::pair<SemiringType, Semiring>(SemiringType::tropical,  Semiring(INT32_MIN, 0, max,
+                                                                        addition, NULL, NULL, SemiringType::tropical)) };
 
         const  std::map<SemiringType, std::string> semiringNames = { std::pair<SemiringType, std::string>(SemiringType::classic,  "classic"),
                                                                      std::pair<SemiringType, std::string>(SemiringType::tropical,  "tropical") };
