@@ -1,6 +1,7 @@
 #include "Semiring.h"
 #include "SemiringType.h"
 
+
 namespace genitor2 {
     /**
      * @brief Constructor to create a custom semiring class instance.

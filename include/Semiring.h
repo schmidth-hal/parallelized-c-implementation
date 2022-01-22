@@ -5,9 +5,12 @@
 #include <map>
 #include "SemiringType.h"
 
+
 #include <torch/torch.h>
 
 namespace genitor2 {
+    enum SemiringType { unknown = -1, classic, tropical };
+
     /**
      * Defines a semiring class to instantiate different semirings
      * @class Semiring
@@ -65,7 +68,6 @@ namespace genitor2 {
                           int64_t *_one);
     };
 
-#include "SemiringType.h"
 
     class SemiringSelector
     {

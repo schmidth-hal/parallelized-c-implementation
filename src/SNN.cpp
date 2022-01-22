@@ -7,6 +7,7 @@
 #include "SNN.h"
 #include "SemiringType.h"
 
+
 namespace genitor2 {
 
     /**
