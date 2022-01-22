@@ -3,8 +3,6 @@
 
 #include <string>
 #include <map>
-#include "SemiringType.h"
-
 
 #include <torch/torch.h>
 

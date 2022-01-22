@@ -5,8 +5,6 @@
 #include <torch/torch.h>
 
 #include "SNN.h"
-#include "SemiringType.h"
-
 
 namespace genitor2 {
 

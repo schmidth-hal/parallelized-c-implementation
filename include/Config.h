@@ -7,8 +7,6 @@
 
 #include "nlohmann/json.hpp"
 #include "Semiring.h"
-#include "SemiringType.h"
-
 
 namespace genitor2 {
 
