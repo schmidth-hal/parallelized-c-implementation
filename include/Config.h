@@ -56,9 +56,10 @@ namespace genitor2 {
 
             if (SemiringType::unknown == semiring)
             {
-                std::cout << "Error! Can't find semiring specified: " << semiring
-                    << ". Used " << mSemiringSelector.getSemiringName(SemiringType::classic) << std::endl;
                 semiring = SemiringType::classic;
+                std::cout << "Error! Can't find semiring specified: " << json_data["Semiring"]
+                    << ". Used " << mSemiringSelector.getSemiringName(semiring) << std::endl;
+                
             }
 
             alphabet.reserve(json_data["alphabet"].size());

@@ -42,9 +42,9 @@ namespace genitor2 {
         semiring = mSemiringSelector.getSemiring(_config.semiring);
         if (nullptr == semiring)
         {
-            std::cout << "Error! Semiring is not found: " << _config.semiring 
-                << ". Will be used " << mSemiringSelector.getSemiringName(SemiringType::classic) << std::endl;
             semiring = mSemiringSelector.getSemiring(SemiringType::classic);
+            std::cout << "Error! Semiring is not found: " << mSemiringSelector.getSemiringName(_config.semiring)
+                << ". Will be used " << mSemiringSelector.getSemiringName(semiring->getType()) << std::endl;
         }
     }
 
