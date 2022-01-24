@@ -220,8 +220,7 @@ namespace genitor2 {
             if (i == 1) { // if true then "and" returns second part aka semiring->one
                 //if in addition semiring->one is true then "or" rewturns that
                 //in addition lua just see "false" and "null" as false everything else is true
-                if (semiring->one != NULL) { stateVal = semiring->one; }
-                else { stateVal = semiring->zero; } //else "or" returns semiring->zero
+                stateVal = semiring->one() != NULL ? semiring->one() : semiring->zero();
             } else { stateVal = (i == 1); }//if i==1 is false then and would return it as proof why "and" fails
         } else if (word.length() == 1) {
             stateVal = this->weights[this->lookUpSymbolIndex(word[0])][1][i].item<double>();
@@ -260,7 +259,7 @@ namespace genitor2 {
         torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
         // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
         states[0] = torch::zeros(this->size, torch::kLong);
-        states[0][0] = semiring->one;
+        states[0][0] = semiring->one();
         for (int t = 1; t < word.length() + 1; t++) {
 
             //std::cout << states[t - 1] << std::endl;
@@ -315,14 +314,14 @@ namespace genitor2 {
     void SNN::exportAutomatonToFile(const std::string &name) {
         std::ofstream myFile;
         myFile.open(name + ".gv");
-        myFile << "digraph " << name << " {\n\trankdir=LR\n\tl -> q1 [label=\"" << semiring->one << "\"];\n";
+        myFile << "digraph " << name << " {\n\trankdir=LR\n\tl -> q1 [label=\"" << semiring->one() << "\"];\n";
         std::string label = "";
         for (int j = 0; j < this->size; j++) {
             for (int k = 0; k < this->size; k++) {
                 label = "";
                 for (int i = 0; i < this->alphabet.size(); i++) {
-                    if ((this->weights[i][j][k].item<double>() != semiring->zero) ||
-                        (semiring->zero == INT32_MIN && this->weights[i][j][k].item<double>() < -1000000000)) {
+                    if ((this->weights[i][j][k].item<double>() != semiring->zero()) ||
+                        (semiring->zero() == INT32_MIN && this->weights[i][j][k].item<double>() < -1000000000)) {
                         label = label + this->alphabet[i] + "/" +
                                 std::to_string(this->weights[i][j][k].item<double>()) + "\n";
                     }
@@ -333,7 +332,7 @@ namespace genitor2 {
                 }
             }
         }
-        myFile << "\tq" << this->size << " -> g [label=\"" << semiring->one
+        myFile << "\tq" << this->size << " -> g [label=\"" << semiring->one()
                << "\"];\n\tl [style = invis];\n\tg [style = invis];\n}";
         myFile.close();
     }
