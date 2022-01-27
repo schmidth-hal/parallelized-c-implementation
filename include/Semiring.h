@@ -7,6 +7,8 @@
 #include <torch/torch.h>
 
 namespace genitor2 {
+    enum class SemiringType { unknown = -1, classic, tropical };
+
     /**
      * Defines a semiring class to instantiate different semirings
      * @class Semiring
@@ -16,73 +18,83 @@ namespace genitor2 {
      * the real numbers as base. Additional elements for infinity can be passed as
      * the extension table.
      */
-
-    inline int64_t addition(int64_t x, int64_t y) { return x + y; }
-
-    inline int64_t max(int64_t x, int64_t y) { return (x > y) ? x : y; }
-
     class Semiring {
-    private:
-        bool completeSemiring;
+    protected:
+        int64_t _zero;
+        int64_t _one;
 
     public:
-        int64_t (*closure)(int64_t, int64_t);
-
-        int64_t *extension;
-
-        int64_t (*add)(int64_t, int64_t);
-
-        int64_t (*mult)(int64_t, int64_t);
-
-        int64_t zero;
-        int64_t one;
-
-        Semiring(int64_t _zero, int64_t _one, int64_t (*_addition)(int64_t, int64_t),
-                 int64_t (*_multiplication)(int64_t, int64_t),
-                 int64_t (*_closure)(int64_t, int64_t), int64_t *_extension);
-
-        // Semiring for natural numbers
-        Semiring()
-            :Semiring(
-                    0,
-                    1,
-                    [](int64_t x, int64_t y) -> int64_t { return x + y; },
-                    [](int64_t x, int64_t y) -> int64_t { return x * y; },
-                    nullptr,
-                    nullptr
-            )
+        Semiring() = default;
+        Semiring(int64_t __zero, int64_t __one)
+            : _zero(__zero)
+            , _one(__one)
         {};
+        ~Semiring() = default;
 
-        ~Semiring();
-        
-        torch::Tensor tensormult(torch::Tensor x, torch::Tensor y) const;
-        
-        void getSignature(int64_t (*_addition)(int64_t, int64_t), int64_t (*_multiplication)(int64_t, int64_t), int64_t *_zero,
-                          int64_t *_one);
+        const int64_t& one() const { return _one; }
+        const int64_t& zero() const { return _zero; }
+
+        virtual int64_t add(int64_t first, int64_t second) const = 0;
+        virtual int64_t mult(int64_t first, int64_t second) const = 0;
+        virtual torch::Tensor tensormult(torch::Tensor x, torch::Tensor y) const;
+        virtual SemiringType getType() const { return SemiringType::unknown; }
+    };
+
+    class ClassicSemiring : public Semiring
+    {
+    public:
+        ClassicSemiring()
+            : Semiring(0, 1)
+        {};
+        ClassicSemiring(int64_t __zero, int64_t __one)
+            : Semiring(__zero, __one)
+        {};
+        ~ClassicSemiring() = default;
+
+        virtual int64_t add(int64_t first, int64_t second) const override { return first + second; }
+        virtual int64_t mult(int64_t first, int64_t second) const override { return first * second; }
+        virtual torch::Tensor tensormult(torch::Tensor x, torch::Tensor y) const override;
+        virtual SemiringType getType() const { return SemiringType::classic; }
+    };
+
+    class TropicalSemiring : public Semiring
+    {
+    public:
+        TropicalSemiring()
+            : Semiring(INT32_MIN, 0)
+        {};
+        TropicalSemiring(int64_t __zero, int64_t __one)
+            : Semiring(__zero, __one)
+        {};
+        ~TropicalSemiring() = default;
+
+        virtual int64_t add(int64_t first, int64_t second) const override { return first > second ? first : second; }
+        virtual int64_t mult(int64_t first, int64_t second) const override { return first + second; }
+        virtual torch::Tensor tensormult(torch::Tensor x, torch::Tensor y) const override;
+        virtual SemiringType getType() const override { return SemiringType::tropical; }
     };
 
     class SemiringSelector
     {
-    public:
-        enum SemiringType { unknown = -1, classic, tropical };
-
     private:
-        const std::map<SemiringType, Semiring> semirings = {
-                std::pair<SemiringType, Semiring>(SemiringType::classic,  Semiring()),
-                std::pair<SemiringType, Semiring>(SemiringType::tropical,  Semiring(INT32_MIN, 0, max, addition, NULL, NULL)) };
+        const std::map<SemiringType, Semiring*> semirings = {
+                std::pair<SemiringType, Semiring*>(SemiringType::classic,  new ClassicSemiring()),
+                std::pair<SemiringType, Semiring*>(SemiringType::tropical,  new TropicalSemiring()) };
 
         const  std::map<SemiringType, std::string> semiringNames = { std::pair<SemiringType, std::string>(SemiringType::classic,  "classic"),
                                                                      std::pair<SemiringType, std::string>(SemiringType::tropical,  "tropical") };
     public:
+        ~SemiringSelector()
+        {
+            for (auto semiring : semirings)
+            {
+                delete semiring.second;
+            }
+        }
 
         const char* getSemiringName(SemiringType st)
         {
-            switch (st)
-            {
-            case SemiringType::classic:   return "classic";
-            case SemiringType::tropical:   return "tropical";
-            }
-            return "Unknown";
+            return semiringNames.find(st) != semiringNames.end() ? semiringNames.at(st).c_str() : "Unknown";
         }
 
         SemiringType typeFromStr(const std::string& typestr)
@@ -97,7 +109,7 @@ namespace genitor2 {
 
         const Semiring* getSemiring(SemiringType st)
         {
-            return semirings.find(st) != semirings.end() ? &semirings.at(st) : nullptr;
+            return semirings.find(st) != semirings.end() ? semirings.at(st) : nullptr;
         }
 
     };
