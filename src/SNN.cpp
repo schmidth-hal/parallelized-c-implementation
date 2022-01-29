@@ -16,28 +16,32 @@ namespace genitor2 {
     * @param trainingDataId Id for the training data arguments
     * @param testDataId Id for the training data output
     * */
-    SNN::SNN(int id, const Config &_config)
+    SNN::SNN(int id, const Config &_config, bool gpu)
         : id(id)
         , size(_config.nnSize)
         , alphabet(_config.alphabet)
+        , device(gpu ?  torch::kCUDA : torch::kCPU)
     {
         binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;
         weights = randomMatrix((int) alphabet.size(), _config.min, _config.max, size);
-        linear = torch::empty((int) alphabet.size() * size * size, torch::kLong);
+        linear = torch::empty((int) alphabet.size() * size * size, torch::TensorOptions().dtype(torch::kLong).device(device));
         int m = 0;
         auto weights_a = weights.accessor<int64_t, 3>();
         std::vector<int> tempBinary((alphabet.size() * size * size * binaryLength), 0);
         for (int j = 0; j < alphabet.size(); j++) {
             for (int k = 0; k < size; k++) {
                 for (int l = 0; l < size; l++) {
-                    convertIntToBinary(weights_a[j][k][l], binaryLength, (m * binaryLength), tempBinary);
-                    linear[m] = weights_a[j][k][l];
+                    auto w = weights[j][k][l].item<int64_t>();
+                    //convertIntToBinary(weights_a[j][k][l], binaryLength, (m * binaryLength), tempBinary);
+                    convertIntToBinary(w, binaryLength, (m * binaryLength), tempBinary);
+                    //linear[m] = weights_a[j][k][l];
+                    linear[m] = w;
                     m++;
                 }
             }
         }
-        binary = torch::tensor(tempBinary, torch::kByte);
+        binary = torch::tensor(tempBinary, torch::TensorOptions().dtype(torch::kByte).device(device));
         
         semiring = mSemiringSelector.getSemiring(_config.semiring);
         if (nullptr == semiring)
@@ -68,7 +72,7 @@ namespace genitor2 {
     * */
     void SNN::convertToDecimal() {
         std::vector<int> temp(this->binary.size(0) / this->binaryLength);
-        auto binaryAccessor = this->binary.accessor<uint8_t, 1>();
+        //auto binaryAccessor = this->binary.accessor<uint8_t, 1>();
 
         int i = 0, j = 0, k = 0;
         int binaryPos = 0;
@@ -77,9 +81,11 @@ namespace genitor2 {
             int num = 0;
             int exp = this->binaryLength - 1;
             for (int n = 0; n < this->binaryLength; n++) { // go through one number in binary representation
-
-                if (exp > 0) num += binaryAccessor[binaryPos] * (pow(2, exp)); // binaryLength > 1
-                else num += binaryAccessor[binaryPos]; // binaryLength = 1
+                auto val = binary[binaryPos].item<uint8_t>();
+                //if (exp > 0) num += binaryAccessor[binaryPos] * (pow(2, exp)); // binaryLength > 1
+                //else num += binaryAccessor[binaryPos]; // binaryLength = 1
+                if (exp > 0) num += val * (pow(2, exp)); // binaryLength > 1
+                else num += val; // binaryLength = 1
 
                 --exp;
                 ++binaryPos;
@@ -100,8 +106,7 @@ namespace genitor2 {
                 }
             }
         }
-
-        this->linear = torch::tensor(temp, torch::kInt);
+        this->linear = torch::tensor(temp, torch::TensorOptions().dtype(torch::kInt).device(device));
     }
 
     void SNN::convertToBinary() {
@@ -110,7 +115,7 @@ namespace genitor2 {
         for (int i = 0; i < linear.size(0); i++) {
             SNN::convertIntToBinary(target_linear_a[i], this->binaryLength, (i * this->binaryLength), temp);
         }
-        binary = torch::tensor(temp, torch::kByte);
+        binary = torch::tensor(temp, torch::TensorOptions().dtype(torch::kByte).device(device));
     }
 
 
@@ -132,7 +137,7 @@ namespace genitor2 {
     * @return w the weight matrix with random entries
     * */
     torch::Tensor SNN::randomMatrix(int alpha, int min, int max, int n) {
-        torch::Tensor w = torch::randint(min, max, {alpha, n, n}, torch::kLong);
+        torch::Tensor w = torch::randint(min, max, {alpha, n, n}, torch::TensorOptions().dtype(torch::kLong).device(device));
         return w;
     }
 
@@ -141,7 +146,7 @@ namespace genitor2 {
     * @return w the weight matrix
     * */
     torch::Tensor SNN::zeroMatrix(int alpha, int n) {
-        return torch::zeros({alpha, n, n}, torch::kLong);
+        return torch::zeros({alpha, n, n}, torch::TensorOptions().dtype(torch::kLong).device(device));
     }
 
     /*
@@ -149,7 +154,7 @@ namespace genitor2 {
     * @return w the weight matrix
     * */
     torch::Tensor SNN::oneMatrix(int alpha, int n) {
-        return torch::ones({alpha, n, n}, torch::kLong);
+        return torch::ones({alpha, n, n}, torch::TensorOptions().dtype(torch::kLong).device(device));
     }
 
     /**
@@ -162,6 +167,7 @@ namespace genitor2 {
     * */
     void SNN::setWeights(torch::Tensor weightTensor) {
         weights = weightTensor;
+        weights.to(device);
     }
 
     /**
@@ -256,9 +262,9 @@ namespace genitor2 {
     // @return the value after performing a forward pass on input word
     double SNN::forward(const std::string &word) {
         long length = (long) word.length();
-        torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
+        torch::Tensor states = torch::zeros({length + 1, this->size}, torch::TensorOptions().dtype(torch::kLong).device(device));
         // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
-        states[0] = torch::zeros(this->size, torch::kLong);
+        states[0] = torch::zeros(this->size, torch::TensorOptions().dtype(torch::kLong).device(device));
         states[0][0] = semiring->one();
         for (int t = 1; t < word.length() + 1; t++) {
 
@@ -267,6 +273,7 @@ namespace genitor2 {
 
             states[t] = (semiring->tensormult(states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1),
                                               this->weights[word[t - 1]])).view(this->size);
+            states[t].to(device);
         }
         return states[word.length()][this->size - 1].item<double>();
     }

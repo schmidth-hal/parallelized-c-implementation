@@ -13,6 +13,7 @@ namespace genitor2 {
     class SNN {
 
     protected:
+        c10::DeviceType device;
         const Semiring* semiring;
         std::vector<char> alphabet;
         int size;
@@ -26,7 +27,7 @@ namespace genitor2 {
         torch::Tensor linear;
 
 
-        SNN(int id, const Config &config);
+        SNN(int id, const Config &config, bool gpu);
 
         //uses arr as output param
         static void convertIntToBinary(unsigned int num, int bits, int pos, std::vector<int> &arr);

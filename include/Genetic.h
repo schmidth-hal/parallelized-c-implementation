@@ -70,6 +70,7 @@ namespace genitor2 {
         void rank();
 
     protected:
+        const c10::DeviceType device;
         const Config config;
         const int binaryLength;
         const int numOfWeights;

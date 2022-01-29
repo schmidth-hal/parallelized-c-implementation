@@ -15,6 +15,7 @@ namespace genitor2 {
         : config(_config)
         , binaryLength(std::floor(std::log2(config.max) + 1))
         , numOfWeights(config.alphabet.size()* config.nnSize* config.nnSize)
+        , device(torch::cuda::is_available() ? torch::kCUDA : torch::kCPU)
     {
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -23,8 +24,9 @@ namespace genitor2 {
         std::cout << "Using seed " << seed << std::endl;
 
         population.reserve(config.popSize);
+        bool useGPU = torch::cuda::is_available();
         for (int i = 0; i < config.popSize; i++) {
-            population.push_back(Individual(SNN(i, config), -1));
+            population.push_back(Individual(SNN(i, config, useGPU), -1));
         }
         idNextIndividual = population.size();
 
@@ -101,7 +103,7 @@ namespace genitor2 {
             if (crossoverLength == 0) //crossoverLength length is not set, use dynamic crossover
                 crossoverLength = this->crossoverLength(population.front().fitness);
 
-            torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::kByte);
+            torch::Tensor offspring = torch::zeros({recombs, size * binaryLength}, torch::TensorOptions().dtype(torch::kByte).device(device));
             int q1 = -2, q2 = -2;
             std::vector<bool> alreadyUsed(config.popSize, false);
             for (int j = 0; j < recombs; j++) {
@@ -243,19 +245,11 @@ namespace genitor2 {
      */
     torch::Tensor Genetic::crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const {
         std::uniform_int_distribution<> dis(1, 2); // define the range
-        int rand = dis(*randomGen);
-        torch::Tensor offspring;
+        bool rand = dis(*randomGen) == 1;
+        torch::Tensor offspring = rand ? parent1.detach().clone() : parent2.detach().clone();
 
-        if (rand == 1) { // choose parent 1 as base and insert parts of parent 2
-            offspring = parent1.detach().clone();;
-            for (int i = pos; i < pos + length; i++) {
-                offspring[i] = parent2[i];
-            }
-        } else { // choose parent 2 as base and insert parts of parent 1
-            offspring = parent2.detach().clone();;
-            for (int i = pos; i < pos + length; i++) {
-                offspring[i] = parent1[i];
-            }
+        for (int i = pos; i < pos + length; i++) {
+            offspring[i] = rand ? parent2[i] : parent1[i];
         }
 
         int distance = hammingDistance(parent1, parent2);
