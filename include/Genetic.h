@@ -57,7 +57,7 @@ namespace genitor2 {
 
         static int hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2);
 
-        torch::Tensor mutate(const torch::Tensor &tensor, int numMutations) const;
+        void mutate(torch::Tensor &tensor, int numMutations) const;
 
         void invalidateAllFitnessValues();
 

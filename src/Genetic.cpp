@@ -286,13 +286,12 @@ namespace genitor2 {
      * @param numMutations the number of mutations, i.e. bits to be flipped
      * @return the tensor after mutation with some bits flipped
      */
-    torch::Tensor Genetic::mutate(const torch::Tensor &tensor, int numMutations) const {
+    void Genetic::mutate(torch::Tensor &tensor, int numMutations) const {
         for (int k = 0; k < numMutations; k++) {
             std::uniform_int_distribution<> dis(0, (int) (tensor.size(0) - 1)); // define the range
             int j = dis(*randomGen);
             tensor[j] = tensor[j].item<uint8_t>() == 0 ? 1 : 0;
         }
-        return tensor;
     }
 
 
