@@ -5,6 +5,7 @@
 #include <cmath>
 #include <iostream>
 #include <chrono>
+#include <execution>
 
 namespace genitor2 {
 
@@ -26,6 +27,7 @@ namespace genitor2 {
         for (int i = 0; i < config.popSize; i++) {
             population.push_back(Individual(SNN(i, config), -1));
         }
+
         idNextIndividual = population.size();
 
         rank(); // initial ranking should update the fitness values of all individuals
@@ -58,11 +60,24 @@ namespace genitor2 {
      */
     void Genetic::rank() {
         // update the fitness value of all individuals that are not valid anymore
-        for(auto& indiv: population) {
-            if(!indiv.valid){
-                indiv.updateFitness(config.convertedData, config.testData);
+        std::vector<Individual*> updateList;
+        updateList.reserve(population.size());
+        for (auto& individ : population)
+        {
+            if (!individ.valid) {
+                updateList.push_back(&individ);
             }
         }
+
+        std::for_each(
+            std::execution::par,
+            updateList.begin(),
+            updateList.end(),
+            [&](auto&& individ)
+            {
+                individ->updateFitness(config.convertedData, config.testData);
+            });
+
         // compute ordering min to max
         std::sort(population.begin(), population.end(), [](const auto& first, const auto& second)
             {

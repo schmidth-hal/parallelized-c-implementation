@@ -1,6 +1,7 @@
 #include <string>
 #include <cmath>
 #include <iostream>
+#include <execution>
 
 #include <torch/torch.h>
 
@@ -275,10 +276,22 @@ namespace genitor2 {
     //@return the MSE for the current training data
     float SNN::squaredError(const std::vector<std::string> &convertedData, const std::vector<float> &testData) {
         double sum = 0;
-        for (int i = 0; i < convertedData.size(); i++) {
-            double err = (testData[i] - forward(convertedData[i]));
-            sum += err * err;
+        std::vector<std::pair<const std::string*, float>> processData;
+        processData.reserve(convertedData.size());
+        for (int i = 0; i < convertedData.size(); i++)
+        {
+            processData.push_back(std::pair<const std::string*, float>(&(convertedData[i]), testData[i]));
         }
+
+        std::for_each(
+            std::execution::par,
+            processData.begin(),
+            processData.end(),
+            [&](auto&& example)
+            {
+                double err = (example.second - forward(*example.first));
+                sum += err * err;
+            });
         return sum / convertedData.size();
     }
 
