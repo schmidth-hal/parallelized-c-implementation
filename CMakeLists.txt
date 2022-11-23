@@ -8,14 +8,16 @@ set( GENITOR2_SRC
     src/Genetic.cpp
     src/SNN.cpp
     src/Semiring.cpp
+    src/DataLoader.cpp
     )
 
 set( GENITOR2_HEADERS
-     include/Genetic.h
-     include/SNN.h
-     include/Semiring.h
-     include/Config.h
-     include/nlohmann/json.hpp
+    include/Genetic.h
+    include/SNN.h
+    include/Semiring.h
+    include/Config.h
+    include/DataLoader.h
+    include/nlohmann/json.hpp
     )
 cmake_policy(SET CMP0054 NEW)
 add_executable(GenitorII ${GENITOR2_SRC} ${GENITOR2_HEADERS} )

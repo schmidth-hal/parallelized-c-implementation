@@ -20,7 +20,7 @@ namespace genitor2 {
     SNN::SNN(int id, const Config &_config)
         : id(id)
         , size(_config.nnSize)
-        , alphabet(_config.alphabet)
+        , alphabet(_config.ds->abc())
     {
         binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;

@@ -61,7 +61,6 @@ namespace genitor2 {
 
         void invalidateAllFitnessValues();
 
-
     protected:
         void mutateDirected(const Individual &net, int replacement);
 

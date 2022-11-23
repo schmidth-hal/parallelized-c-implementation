@@ -15,7 +15,7 @@ namespace genitor2 {
     Genetic::Genetic(const Config& _config)
         : config(_config)
         , binaryLength(std::floor(std::log2(config.max) + 1))
-        , numOfWeights(config.alphabet.size()* config.nnSize* config.nnSize)
+        , numOfWeights(config.ds->abc().size()* config.nnSize* config.nnSize)
     {
         std::random_device rd; // obtain a random number from hardware
         std::mt19937::result_type seed = rd();
@@ -75,7 +75,7 @@ namespace genitor2 {
             updateList.end(),
             [&](auto&& individ)
             {
-                individ->updateFitness(config.convertedData, config.testData);
+                individ->updateFitness(config.ds->data(), config.ds->gt());
             });
 
         // compute ordering min to max
@@ -108,7 +108,7 @@ namespace genitor2 {
             std::cout << "\tequation error: " << round(1000.0 * population[q].fitness) / 1000.0 << std::endl;
         }
 
-        int size = config.alphabet.size() * config.nnSize * config.nnSize;
+        int size = config.ds->abc().size() * config.nnSize * config.nnSize;
         int binDigits = this->numOfWeights * this->binaryLength;
         const int printStep = std::max(1, (int)(logFrequency * epochs));
         std::cout << "Training log every " << printStep << " epochs" << std::endl;
@@ -327,12 +327,12 @@ namespace genitor2 {
             float targetFitness = target->fitness;
 
             target->nn.linear[j] = net.nn.linear[j] + 1;
-            target->fitness = target->nn.squaredError(config.convertedData, config.testData);
+            target->fitness = target->nn.squaredError(config.ds->data(), config.ds->gt());
 
             if (target->fitness > previousBest) {
                 // target performs WORSE than net (bigger error) -> adjust
                 target->nn.linear[j] = net.nn.linear[j] - 2;
-                target->fitness = target->nn.squaredError(config.convertedData, config.testData);
+                target->fitness = target->nn.squaredError(config.ds->data(), config.ds->gt());
             }
 
             if (target->fitness > previousBest) {
