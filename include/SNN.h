@@ -14,8 +14,9 @@ namespace genitor2 {
 
     protected:
         const Semiring* semiring;
-        std::vector<char> alphabet;
-        int size;
+        int weightsSize;
+        int alphabetSize;
+        int numStates;
         int binaryLength;
         int maxNum;
 
@@ -52,13 +53,7 @@ namespace genitor2 {
 
         int getNumberOfStates();
 
-        void setAlphabet(const std::vector<char> &sigma);
-
-        std::vector<char> getAlphabet();
-
         double getStateValue(int i, const std::string &word);
-
-        int lookUpSymbolIndex(char symbol);
 
         double forward(const std::string &word); //not sure
 

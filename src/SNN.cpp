@@ -19,19 +19,20 @@ namespace genitor2 {
     * */
     SNN::SNN(int id, const Config &_config)
         : id(id)
-        , size(_config.nnSize)
-        , alphabet(_config.ds->abc())
+        , numStates(_config.nnSize)
+        , alphabetSize(_config.ds->abc().size())
     {
+        weightsSize = alphabetSize * numStates * numStates;
         binaryLength = floor(log2(_config.max) + 1);
         maxNum = (int) pow(2, binaryLength) - 1;
-        weights = randomMatrix((int) alphabet.size(), _config.min, _config.max, size);
-        linear = torch::empty((int) alphabet.size() * size * size, torch::kLong);
+        weights = randomMatrix(alphabetSize, _config.min, _config.max, numStates);
+        linear = torch::empty(weightsSize, torch::kLong);
         int m = 0;
         auto weights_a = weights.accessor<int64_t, 3>();
-        std::vector<int> tempBinary((alphabet.size() * size * size * binaryLength), 0);
-        for (int j = 0; j < alphabet.size(); j++) {
-            for (int k = 0; k < size; k++) {
-                for (int l = 0; l < size; l++) {
+        std::vector<int> tempBinary((weightsSize * binaryLength), 0);
+        for (int j = 0; j < alphabetSize; j++) {
+            for (int k = 0; k < numStates; k++) {
+                for (int l = 0; l < numStates; l++) {
                     convertIntToBinary(weights_a[j][k][l], binaryLength, (m * binaryLength), tempBinary);
                     linear[m] = weights_a[j][k][l];
                     m++;
@@ -90,12 +91,12 @@ namespace genitor2 {
             this->weights[i][j][k] = num;
 
             ++k;
-            if (k >= this->size) {
+            if (k >= this->numStates) {
                 k = 0;
                 ++j;
-                if (j >= this->size) {
+                if (j >= this->numStates) {
                     j = 0;
-                    if (i < this->alphabet.size() - 1) {
+                    if (i < alphabetSize - 1) {
                         ++i;
                     }
                 }
@@ -177,9 +178,9 @@ namespace genitor2 {
     * */
     void SNN::setWeightsFromLinear() {
         int m = 0;
-        for (int i = 0; i < alphabet.size(); i++) {
-            for (int j = 0; j < size; j++) {
-                for (int k = 0; k < size; k++) {
+        for (int i = 0; i < alphabetSize; i++) {
+            for (int j = 0; j < numStates; j++) {
+                for (int k = 0; k < numStates; k++) {
                     weights[i][j][k] = linear[m];
                     m++;
                 }
@@ -192,23 +193,11 @@ namespace genitor2 {
     * @param stateNum the desired size. Must be > 0, otherwise set size to 1.
     * */
     void SNN::setNumberOfStates(int stateNum) {
-        size = (stateNum > 0) ? stateNum : 1;
+        numStates = (stateNum > 0) ? stateNum : 1;
     }
 
     int SNN::getNumberOfStates() {
-        return size;
-    }
-
-    /**
-    * Set alphabet.
-    * @param sigma the alphabet as a table of characters
-    * */
-    void SNN::setAlphabet(const std::vector<char> &sigma) {
-        alphabet = sigma;
-    }
-
-    std::vector<char> SNN::getAlphabet() {
-        return alphabet;
+        return numStates;
     }
 
     // Compute the value of state neuron i after processing a word.
@@ -224,14 +213,14 @@ namespace genitor2 {
                 stateVal = semiring->one() != NULL ? semiring->one() : semiring->zero();
             } else { stateVal = (i == 1); }//if i==1 is false then and would return it as proof why "and" fails
         } else if (word.length() == 1) {
-            stateVal = this->weights[this->lookUpSymbolIndex(word[0])][1][i].item<double>();
+            stateVal = this->weights[word[0]][1][i].item<double>();
         } else {
             std::string stem = word.substr(0, word.length() - 2);
             char suffix = word[word.length() - 1];
-            if (0 < i && i <= this->size) {
-                for (int j = 0; j < this->size; j++) {
+            if (0 < i && i <= this->numStates) {
+                for (int j = 0; j < this->numStates; j++) {
                     stateVal = semiring->add(stateVal, semiring->mult(
-                            this->weights[this->lookUpSymbolIndex(suffix)][j][i].item<double>(),
+                            this->weights[suffix][j][i].item<double>(),
                             this->getStateValue(j, stem)));
                 }
             }
@@ -239,37 +228,24 @@ namespace genitor2 {
         return stateVal;
     }
 
-    // TODO use better data structure for this
-    //Look up the index number of a symbol of the alphabet
-    //@param symbol a character to look the index up for
-    int SNN::lookUpSymbolIndex(char symbol) {
-        int index = 0;
-        for (int i = 0; i < this->alphabet.size(); i++) {
-            if (this->alphabet[i] == symbol) {
-                return i;
-            }
-        }
-        return index;
-    }
-
     // Performs a forward pass and returns the output of the neural net, asssuming it is normalised.
     // @param word the word to perform the forward pass for
     // @return the value after performing a forward pass on input word
     double SNN::forward(const std::string &word) {
         long length = (long) word.length();
-        torch::Tensor states = torch::zeros({length + 1, this->size}, torch::kLong);
+        torch::Tensor states = torch::zeros({length + 1, this->numStates}, torch::kLong);
         // Alternative: torch::empty(word.length()+1, this->size, torch::kLong);
-        states[0] = torch::zeros(this->size, torch::kLong);
+        states[0] = torch::zeros(this->numStates, torch::kLong);
         states[0][0] = semiring->one();
         for (int t = 1; t < word.length() + 1; t++) {
 
             //std::cout << states[t - 1] << std::endl;
             //std::cout << states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1) << std::endl;
 
-            states[t] = (semiring->tensormult(states[t - 1].contiguous().view({this->size, 1}).transpose(0, 1),
-                                              this->weights[word[t - 1]])).view(this->size);
+            states[t] = (semiring->tensormult(states[t - 1].contiguous().view({this->numStates, 1}).transpose(0, 1),
+                                              this->weights[word[t - 1]])).view(this->numStates);
         }
-        return states[word.length()][this->size - 1].item<double>();
+        return states[word.length()][this->numStates - 1].item<double>();
     }
 
     // Compute the mean squared error of the net for the entire training data.
@@ -299,9 +275,9 @@ namespace genitor2 {
     //Print weights in a readable format.
     void SNN::printWeights(int alpha) {
         for (int i = 0; i < alpha; i++) {
-            for (int j = 0; j < this->size; j++) {
-                for (int k = 0; k < this->size; k++) {
-                    std::cout << "Weight (" << alphabet[i] << ", " << j << ") -> " << " : " << this->weights[i][j][k]
+            for (int j = 0; j < this->numStates; j++) {
+                for (int k = 0; k < this->numStates; k++) {
+                    std::cout << "Weight (" << i << ", " << j << ") -> " << " : " << this->weights[i][j][k]
                               << std::endl;
                 }
             }
@@ -310,12 +286,12 @@ namespace genitor2 {
 
     //Print automaton to console.
     void SNN::printAutomaton() {
-        std::cout << "Automaton has " << this->size << " states " << std::endl;
+        std::cout << "Automaton has " << this->numStates << " states " << std::endl;
         std::cout << "Transitions (state j) --symbol--> (state k): weight" << std::endl;
-        for (int i = 0; i < this->alphabet.size(); i++) {
-            for (int j = 0; j < this->size; j++) {
-                for (int k = 0; k < this->size; k++) {
-                    std::cout << "(" << j << ") --" << this->alphabet[i] << "--> (" << k << ") : "
+        for (int i = 0; i < alphabetSize; i++) {
+            for (int j = 0; j < this->numStates; j++) {
+                for (int k = 0; k < this->numStates; k++) {
+                    std::cout << "(" << j << ") --" << i << "--> (" << k << ") : "
                               << this->weights[i][j][k] << std::endl;
                 }
             }
@@ -329,13 +305,13 @@ namespace genitor2 {
         myFile.open(name + ".gv");
         myFile << "digraph " << name << " {\n\trankdir=LR\n\tl -> q1 [label=\"" << semiring->one() << "\"];\n";
         std::string label = "";
-        for (int j = 0; j < this->size; j++) {
-            for (int k = 0; k < this->size; k++) {
+        for (int j = 0; j < this->numStates; j++) {
+            for (int k = 0; k < this->numStates; k++) {
                 label = "";
-                for (int i = 0; i < this->alphabet.size(); i++) {
+                for (int i = 0; i < alphabetSize; i++) {
                     if ((this->weights[i][j][k].item<double>() != semiring->zero()) ||
                         (semiring->zero() == INT32_MIN && this->weights[i][j][k].item<double>() < -1000000000)) {
-                        label = label + this->alphabet[i] + "/" +
+                        label = label + std::to_string(i) + "/" +
                                 std::to_string(this->weights[i][j][k].item<double>()) + "\n";
                     }
 
@@ -345,7 +321,7 @@ namespace genitor2 {
                 }
             }
         }
-        myFile << "\tq" << this->size << " -> g [label=\"" << semiring->one()
+        myFile << "\tq" << this->numStates << " -> g [label=\"" << semiring->one()
                << "\"];\n\tl [style = invis];\n\tg [style = invis];\n}";
         myFile.close();
     }
@@ -381,7 +357,7 @@ namespace genitor2 {
     // Print values of the states (nodes) after processing a word
     //@param word the word to process
     void SNN::printStatesAfter(const std::string &word) {
-        for (int i = 0; i < this->size; i++) {
+        for (int i = 0; i < this->numStates; i++) {
             std::cout << "q(" << i << ", " << word << "): " << this->getStateValue(i, word) << std::endl;
         }
     }
