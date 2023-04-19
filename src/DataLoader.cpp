@@ -158,7 +158,7 @@ namespace genitor2 {
         std::ifstream file(datafile);
         if (!file)
         {
-            std::cout << "Can't open dataset file:" << datafile << std::endl;
+            std::cout << "Can't open dataset file: " << datafile << std::endl;
             return nullptr;
         }
         nlohmann::json json_data;
@@ -168,7 +168,7 @@ namespace genitor2 {
         }
         catch (...)
         {
-            std::cout << " Errorduring loading json data: incorrect data structure in file" << datafile << std::endl;
+            std::cout << " Errorduring loading json data: incorrect data structure in file " << datafile << std::endl;
             return nullptr;
         }
 
