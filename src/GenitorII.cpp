@@ -1,6 +1,6 @@
 /** Implementation of a variant of Genitor to train SNNs. */
 
-#include "Genetic.h"
+#include "GenitorII.h"
 
 #include <cmath>
 #include <iostream>
@@ -12,7 +12,7 @@ namespace genitor2 {
 /** Constructor
  * @param _config the configuration parameters as Config structure
  */
-    Genetic::Genetic(const Config& _config)
+    GenitorII::GenitorII(const Config& _config)
         : config(_config)
         , binaryLength(std::floor(std::log2(config.max) + 1))
         , numOfWeights(config.ds->abc().size()* config.nnSize* config.nnSize)
@@ -37,7 +37,7 @@ namespace genitor2 {
 /**
  * Destructor
  */
-    Genetic::~Genetic() noexcept {
+    GenitorII::~GenitorII() noexcept {
         delete randomGen;
     }
 
@@ -45,7 +45,7 @@ namespace genitor2 {
 /**
  * Convert all chromosomes from binary to decimal representation
  */
-    void Genetic::convertToDecimal() {
+    void GenitorII::convertToDecimal() {
         for (int i = 0; i < config.popSize; i++) {
             population[i].nn.convertToDecimal();
         }
@@ -58,7 +58,7 @@ namespace genitor2 {
      * set "ranking" to a permutation table t such that population[i] is at position t[j] if i has the j-th smallest error
      * @return fitness a list of the errors found so far
      */
-    void Genetic::rank() {
+    void GenitorII::rank() {
         // update the fitness value of all individuals that are not valid anymore
         std::vector<Individual*> updateList;
         updateList.reserve(population.size());
@@ -94,7 +94,7 @@ namespace genitor2 {
      * @param directedMutation true iff directed mutation is enabled
      * @return fit the (sorted/ranked) table of errors
      */
-    void Genetic::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
+    void GenitorII::train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation) {
         int recombs = config.popSize / 2;
 
         auto startingTime = std::chrono::steady_clock::now();
@@ -183,7 +183,7 @@ namespace genitor2 {
      * @param best the error of the best solution found so for
      * @return the crossover length
      */
-    int Genetic::crossoverLength(float best) const {
+    int GenitorII::crossoverLength(float best) const {
         int crossoverLength = 12;
         if (best <= 2) {
             crossoverLength = 2;
@@ -207,7 +207,7 @@ namespace genitor2 {
  * @param alreadyUsed a table keeping track of the parents already selected for crossing over
  * @return two indices corresponding to the parents chosen for crossing over
  */
-    std::tuple<int, int> Genetic::chooseParents(std::vector<bool> &alreadyUsed) const {
+    std::tuple<int, int> GenitorII::chooseParents(std::vector<bool> &alreadyUsed) const {
         int parent1, parent2;
         int iteration = 0;
         do {
@@ -228,7 +228,7 @@ namespace genitor2 {
  * Randomly choose an index with a bias towards fitter parents
  * @return the index chosen
  */
-    int Genetic::randomParentIndex() const{
+    int GenitorII::randomParentIndex() const{
         // seed the generator
         std::gamma_distribution<> dis(0.6, 25);
         int rand = dis(*randomGen);
@@ -240,7 +240,7 @@ namespace genitor2 {
      * Print a column tensor in readable format
      * @param colTenspr the column tensor to be printed
      */
-    void Genetic::print(const torch::Tensor &colTensor) {
+    void GenitorII::print(const torch::Tensor &colTensor) {
         std::cout << colTensor.view({1, -1}) << std::endl;
     }
 
@@ -256,7 +256,7 @@ namespace genitor2 {
      * @param length length of the crossover
      * @return offspring (copy of) one of the parents (chosen randomly)
      */
-    torch::Tensor Genetic::crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const {
+    torch::Tensor GenitorII::crossingOver(const torch::Tensor &parent1, const torch::Tensor &parent2, int pos, int length) const {
         std::uniform_int_distribution<> dis(1, 2); // define the range
         int rand = dis(*randomGen);
         torch::Tensor offspring;
@@ -285,7 +285,7 @@ namespace genitor2 {
      * @param2 tensor2 the 2nd tensor
      * @return the Hamming distance between the input tensors
      */
-    int Genetic::hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2) {
+    int GenitorII::hammingDistance(const torch::Tensor &tensor1, const torch::Tensor &tensor2) {
         int dist = 0;
         for (int i = 0; i < tensor1.size(0); i++) {
             if (tensor1[i].item<uint8_t>() != tensor2[i].item<uint8_t>())
@@ -301,7 +301,7 @@ namespace genitor2 {
      * @param numMutations the number of mutations, i.e. bits to be flipped
      * @return the tensor after mutation with some bits flipped
      */
-    void Genetic::mutate(torch::Tensor &tensor, int numMutations) const {
+    void GenitorII::mutate(torch::Tensor &tensor, int numMutations) const {
         for (int k = 0; k < numMutations; k++) {
             std::uniform_int_distribution<> dis(0, (int) (tensor.size(0) - 1)); // define the range
             int j = dis(*randomGen);
@@ -316,7 +316,7 @@ namespace genitor2 {
      * @param replacement the offset index of the pop member which shall be replaced by directed mutation (usualy a low-ranked member - use replacement = 1 for last member, higher values for better ranked members)
      * @return the chromosome represented as 1D tensor after directed mutation
      */
-    void Genetic::mutateDirected(const Individual& net, int replacement) {
+    void GenitorII::mutateDirected(const Individual& net, int replacement) {
         float previousBest = net.fitness;
         assert(config.popSize >= replacement);
         Individual* target = &population[config.popSize - replacement];
@@ -353,14 +353,14 @@ namespace genitor2 {
     * After training is successfully completed, this is the final NN
     * @return the population member with the least squared error
     */
-    Genetic::Individual Genetic::final() const {
+    GenitorII::Individual GenitorII::final() const {
         return population[0];
     }
 
     /**
      * invalidate the fitness values of all the individuals in the population
      */
-    void Genetic:: invalidateAllFitnessValues(){
+    void GenitorII:: invalidateAllFitnessValues(){
         for(auto& indiv: population) {
                 indiv.invalidateFitness();
         }

@@ -1,6 +1,6 @@
 #include <torch/torch.h>
 
-#include "Genetic.h"
+#include "GenitorII.h"
 #include "Config.h"
 
 using namespace genitor2;
@@ -101,8 +101,8 @@ int main(int argc, char* argv[])
     Config config(argv[configIdx]);
     std::cout << std::string(config) << std::endl;
 
-    std::cout << "Creating Genetic ..." << std::endl;
-    Genetic g(config);
+    std::cout << "Creating GenitorII ..." << std::endl;
+    GenitorII g(config);
 
     std::cout << std::endl << "Training ..." << std::endl;
     g.train(epochs, crossoverLength, chooseParentStatic, directedMutation);

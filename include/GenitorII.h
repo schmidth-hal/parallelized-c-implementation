@@ -13,7 +13,7 @@
 namespace genitor2 {
     
 
-    class Genetic {
+    class GenitorII {
     public:
         struct Individual {
             SNN nn;
@@ -37,9 +37,9 @@ namespace genitor2 {
             }
         };
 
-        Genetic(const Config &config);
+        GenitorII(const Config &config);
 
-        ~Genetic() noexcept;
+        ~GenitorII() noexcept;
 
         void train(int epochs, int crossoverLength, bool chooseParentStatic, bool directedMutation);
 

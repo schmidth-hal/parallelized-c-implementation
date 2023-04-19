@@ -5,14 +5,14 @@ project (GenitorII)
 
 set( GENITOR2_SRC
     src/main.cpp
-    src/Genetic.cpp
+    src/GenitorII.cpp
     src/SNN.cpp
     src/Semiring.cpp
     src/DataLoader.cpp
     )
 
 set( GENITOR2_HEADERS
-    include/Genetic.h
+    include/GenitorII.h
     include/SNN.h
     include/Semiring.h
     include/Config.h
