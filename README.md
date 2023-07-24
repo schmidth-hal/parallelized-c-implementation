@@ -37,8 +37,8 @@ TBD soon
 TBD soon
 
 # Contacts:
- - **Olena Horokh** (olena.horokh.tu-dresden.de) - implemenration details & code run
- - **Martin Böhm** (martin.boehm@medizin.uni-halle.de) - SNN theory & perspective
+ - **Olena Horokh** (olena.horokh@tu-dresden.de) - implemenration details & code run
+ - ~~**Martin Böhm** (martin.boehm@medizin.uni-halle.de) - SNN theory & perspective~~ Please, contact Thomas Schmid instead
  - **Thomas Schmid** (schmid@informatik.uni-leipzig.de) - further research activities & collaboration
 
 # License:
